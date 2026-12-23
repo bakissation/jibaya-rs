@@ -1,0 +1,446 @@
+use dinar::Dinar;
+use rust_decimal::Decimal;
+
+use super::law::{LawRef, Validity, da, decimal, in_force};
+use crate::{Day, JibayaError};
+
+/// Which monthly scale of the income tax.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ScaleId {
+    /// 2003 to 2007.
+    From2003,
+    /// 2008 and 2009.
+    From2008,
+    /// 2010 to 31 May 2020: the brackets of 2008, and a relief for disabled workers and retirees.
+    From2010,
+    /// 1 June to 31 December 2020: nothing is due up to 30,000 DA.
+    FromJune2020,
+    /// 2021.
+    From2021,
+    /// Since 2022.
+    From2022,
+}
+
+/// A monthly scale: every figure is for one month.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IrgScale {
+    /// Its name.
+    pub id: ScaleId,
+    /// The days it is in force.
+    pub validity: Validity,
+    /// The slices that are taxed, from the lowest.
+    pub brackets: &'static [Bracket],
+    /// Nothing is due on a base up to here, this amount included.
+    pub exempt_up_to: Dinar,
+    /// What comes off the tax of the brackets.
+    pub abatements: Abatements,
+    /// What comes off next. One at most applies to a base.
+    pub reliefs: &'static [Relief],
+    /// Where it is written.
+    pub law: LawRef,
+}
+
+/// The rate on the part of the base above an amount, up to the next bracket.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bracket {
+    /// The amount.
+    pub above: Dinar,
+    /// The rate: 23 is 23 %.
+    pub percent: Decimal,
+}
+
+/// A share of the tax, held between two amounts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Abatement {
+    /// The share: 40 is 40 %.
+    pub percent: Decimal,
+    /// The least that comes off.
+    pub least: Dinar,
+    /// The most that comes off.
+    pub most: Dinar,
+}
+
+/// Whether the abatement depends on the family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Abatements {
+    /// The same for everybody.
+    Same(Abatement),
+    /// By family, in the scale of 2003.
+    ByFamily {
+        /// For a person who is not married, children or not.
+        single: Abatement,
+        /// For a married person.
+        married: Abatement,
+    },
+}
+
+/// A second relief, for some bases and some people.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Relief {
+    /// Who has it.
+    pub statuses: &'static [IrgStatus],
+    /// The first base that has it.
+    pub from: Dinar,
+    /// The first base that has it no more.
+    pub below: Dinar,
+    /// What it does to the tax left by the abatement.
+    pub rule: ReliefRule,
+}
+
+/// What a relief does to the tax.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReliefRule {
+    /// Nothing is due.
+    Exempt,
+    /// A share comes off, up to a limit.
+    Share {
+        /// The share: 80 is 80 %.
+        percent: Decimal,
+        /// The most that comes off.
+        most: Dinar,
+    },
+    /// The tax times the first fraction, less the second one in dinars. The two are never divided apart.
+    Linear {
+        /// Numerator and denominator.
+        times: (i64, i64),
+        /// Numerator and denominator.
+        less: (i64, i64),
+    },
+}
+
+/// The situation of the person in the eyes of the tax.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum IrgStatus {
+    /// Everybody else.
+    Ordinary,
+    /// A worker with a motor or mental disability, blind, or deaf and mute, who proves it.
+    DisabledWorker,
+    /// A retiree of the general scheme.
+    GeneralSchemeRetiree,
+}
+
+/// The reduction of the income tax in the southern wilayas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SouthernReduction {
+    /// The share of the tax that comes off, from 0 to 1.
+    pub share: Decimal,
+    /// Where the income is made and the person lives.
+    pub wilayas: &'static [SouthernWilaya],
+    /// The sectors that do not have it.
+    pub sectors_out: &'static [ExcludedSector],
+    /// The days it is in force. Here the text gives the end.
+    pub validity: Validity,
+    /// Where it is written.
+    pub law: LawRef,
+}
+
+/// A wilaya of the reduction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SouthernWilaya {
+    /// Illizi.
+    Illizi,
+    /// Tindouf.
+    Tindouf,
+    /// Adrar.
+    Adrar,
+    /// Tamanghasset.
+    Tamanghasset,
+    /// Timimoun, since 2020.
+    Timimoun,
+    /// Bordj Badji Mokhtar, since 2020.
+    BordjBadjiMokhtar,
+    /// In Salah, since 2020.
+    InSalah,
+    /// In Guezzam, since 2020.
+    InGuezzam,
+    /// Djanet, since 2020.
+    Djanet,
+}
+
+/// A sector without the reduction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ExcludedSector {
+    /// Hydrocarbons. Distributing and selling petroleum and gas products keeps the reduction.
+    Hydrocarbons,
+    /// Mines.
+    Mines,
+}
+
+/// The scale in force on a day.
+///
+/// # Errors
+/// [`JibayaError::UnknownDay`] when no text read covers the day.
+pub fn irg_scale(on: Day) -> Result<&'static IrgScale, JibayaError> {
+    in_force(&SCALES, |scale| &scale.validity, on)
+}
+
+/// A scale by its name, whatever the day.
+#[must_use]
+pub fn irg_scale_by_id(id: ScaleId) -> &'static IrgScale {
+    match id {
+        ScaleId::From2003 => &SCALES[0],
+        ScaleId::From2008 => &SCALES[1],
+        ScaleId::From2010 => &SCALES[2],
+        ScaleId::FromJune2020 => &SCALES[3],
+        ScaleId::From2021 => &SCALES[4],
+        ScaleId::From2022 => &SCALES[5],
+    }
+}
+
+/// The reduction of the south on a day.
+///
+/// # Errors
+/// [`JibayaError::UnknownDay`] when no text read covers the day.
+pub fn southern_reduction(on: Day) -> Result<&'static SouthernReduction, JibayaError> {
+    in_force(&SOUTH, |row| &row.validity, on)
+}
+
+const fn bracket(above: i64, percent: u32) -> Bracket {
+    Bracket {
+        above: da(above),
+        percent: decimal(percent, 0),
+    }
+}
+
+const fn abatement(percent: u32, least: i64, most: i64) -> Abatement {
+    Abatement {
+        percent: decimal(percent, 0),
+        least: da(least),
+        most: da(most),
+    }
+}
+
+const fn relief(statuses: &'static [IrgStatus], from: i64, below: i64, rule: ReliefRule) -> Relief {
+    Relief {
+        statuses,
+        from: da(from),
+        below: da(below),
+        rule,
+    }
+}
+
+const fn share(percent: u32) -> ReliefRule {
+    ReliefRule::Share {
+        percent: decimal(percent, 0),
+        most: da(1_000),
+    }
+}
+
+const fn cidta(written_by: &'static str) -> LawRef {
+    LawRef {
+        text: "CIDTA",
+        article: "104",
+        written_by,
+    }
+}
+
+const EVERYBODY: &[IrgStatus] = &[IrgStatus::Ordinary];
+const REDUCED: &[IrgStatus] = &[IrgStatus::DisabledWorker, IrgStatus::GeneralSchemeRetiree];
+
+const BRACKETS_2003: &[Bracket] = &[
+    bracket(5_000, 10),
+    bracket(15_000, 20),
+    bracket(30_000, 30),
+    bracket(90_000, 35),
+    bracket(270_000, 40),
+];
+const BRACKETS_2008: &[Bracket] = &[
+    bracket(10_000, 20),
+    bracket(30_000, 30),
+    bracket(120_000, 35),
+];
+const BRACKETS_2022: &[Bracket] = &[
+    bracket(20_000, 23),
+    bracket(40_000, 27),
+    bracket(80_000, 30),
+    bracket(160_000, 33),
+    bracket(320_000, 35),
+];
+
+const FORTY_PERCENT: Abatements = Abatements::Same(abatement(40, 1_000, 1_500));
+
+/// CIDTA 68 d, written by LFC 2008 art. 3.
+const EXEMPT_UNDER_20_000: Relief = relief(REDUCED, 0, 20_000, ReliefRule::Exempt);
+const ORDINARY_2020: Relief = relief(
+    EVERYBODY,
+    30_000,
+    35_000,
+    ReliefRule::Linear {
+        times: (8, 3),
+        less: (20_000, 3),
+    },
+);
+const REDUCED_2020: ReliefRule = ReliefRule::Linear {
+    times: (5, 3),
+    less: (12_500, 3),
+};
+
+static SCALES: [IrgScale; 6] = [
+    IrgScale {
+        id: ScaleId::From2003,
+        validity: Validity::new((2003, 1, 1), (2007, 12, 31)),
+        brackets: BRACKETS_2003,
+        exempt_up_to: Dinar::ZERO,
+        abatements: Abatements::ByFamily {
+            single: abatement(10, 300, 1_500),
+            married: abatement(30, 400, 1_500),
+        },
+        reliefs: &[],
+        law: cidta("LF 2003 art. 14"),
+    },
+    IrgScale {
+        id: ScaleId::From2008,
+        validity: Validity::new((2008, 1, 1), (2009, 12, 31)),
+        brackets: BRACKETS_2008,
+        exempt_up_to: Dinar::ZERO,
+        abatements: FORTY_PERCENT,
+        reliefs: &[EXEMPT_UNDER_20_000],
+        law: cidta("LF 2008 art. 5; LFC 2008 art. 3"),
+    },
+    IrgScale {
+        id: ScaleId::From2010,
+        validity: Validity::new((2010, 1, 1), (2020, 5, 31)),
+        brackets: BRACKETS_2008,
+        exempt_up_to: Dinar::ZERO,
+        abatements: FORTY_PERCENT,
+        reliefs: &[
+            EXEMPT_UNDER_20_000,
+            relief(REDUCED, 20_000, 25_000, share(80)),
+            relief(REDUCED, 25_000, 30_000, share(60)),
+            relief(REDUCED, 30_000, 35_000, share(30)),
+            relief(REDUCED, 35_000, 40_000, share(10)),
+        ],
+        law: cidta("LFC 2010 art. 2, 3"),
+    },
+    IrgScale {
+        id: ScaleId::FromJune2020,
+        validity: Validity::new((2020, 6, 1), (2020, 12, 31)),
+        brackets: BRACKETS_2008,
+        exempt_up_to: da(30_000),
+        abatements: FORTY_PERCENT,
+        reliefs: &[ORDINARY_2020, relief(REDUCED, 30_000, 40_000, REDUCED_2020)],
+        law: cidta("LFC 2020 art. 9"),
+    },
+    IrgScale {
+        id: ScaleId::From2021,
+        validity: Validity::new((2021, 1, 1), (2021, 12, 31)),
+        brackets: BRACKETS_2008,
+        exempt_up_to: da(30_000),
+        abatements: FORTY_PERCENT,
+        reliefs: &[ORDINARY_2020, relief(REDUCED, 30_000, 42_500, REDUCED_2020)],
+        law: cidta("LF 2021 art. 12"),
+    },
+    IrgScale {
+        id: ScaleId::From2022,
+        validity: Validity::new((2022, 1, 1), (2026, 12, 31)),
+        brackets: BRACKETS_2022,
+        exempt_up_to: da(30_000),
+        abatements: FORTY_PERCENT,
+        reliefs: &[
+            relief(
+                EVERYBODY,
+                30_000,
+                35_000,
+                ReliefRule::Linear {
+                    times: (137, 51),
+                    less: (27_925, 8),
+                },
+            ),
+            relief(
+                REDUCED,
+                30_000,
+                42_500,
+                ReliefRule::Linear {
+                    times: (93, 61),
+                    less: (81_213, 41),
+                },
+            ),
+        ],
+        law: cidta("LF 2022 art. 31"),
+    },
+];
+
+const FOUR_WILAYAS: &[SouthernWilaya] = &[
+    SouthernWilaya::Illizi,
+    SouthernWilaya::Tindouf,
+    SouthernWilaya::Adrar,
+    SouthernWilaya::Tamanghasset,
+];
+const NINE_WILAYAS: &[SouthernWilaya] = &[
+    SouthernWilaya::Illizi,
+    SouthernWilaya::Tindouf,
+    SouthernWilaya::Adrar,
+    SouthernWilaya::Tamanghasset,
+    SouthernWilaya::Timimoun,
+    SouthernWilaya::BordjBadjiMokhtar,
+    SouthernWilaya::InSalah,
+    SouthernWilaya::InGuezzam,
+    SouthernWilaya::Djanet,
+];
+const HYDROCARBONS: &[ExcludedSector] = &[ExcludedSector::Hydrocarbons];
+
+const fn south(
+    validity: Validity,
+    wilayas: &'static [SouthernWilaya],
+    sectors_out: &'static [ExcludedSector],
+    written_by: &'static str,
+) -> SouthernReduction {
+    SouthernReduction {
+        share: decimal(5, 1),
+        wilayas,
+        sectors_out,
+        validity,
+        law: LawRef {
+            text: "LF 2000",
+            article: "6",
+            written_by,
+        },
+    }
+}
+
+/// Each renewal is a row: the wilayas and the sectors changed with some of them.
+static SOUTH: [SouthernReduction; 7] = [
+    south(
+        Validity::new((2000, 1, 1), (2004, 12, 31)),
+        FOUR_WILAYAS,
+        HYDROCARBONS,
+        "LF 2000 art. 6",
+    ),
+    south(
+        Validity::new((2005, 1, 1), (2009, 12, 31)),
+        FOUR_WILAYAS,
+        HYDROCARBONS,
+        "LF 2005 art. 16",
+    ),
+    south(
+        Validity::new((2010, 1, 1), (2012, 12, 31)),
+        FOUR_WILAYAS,
+        HYDROCARBONS,
+        "LF 2010 art. 15",
+    ),
+    south(
+        Validity::new((2013, 1, 1), (2014, 12, 31)),
+        FOUR_WILAYAS,
+        &[ExcludedSector::Hydrocarbons, ExcludedSector::Mines],
+        "LF 2013 art. 21",
+    ),
+    south(
+        Validity::new((2015, 1, 1), (2019, 12, 31)),
+        FOUR_WILAYAS,
+        HYDROCARBONS,
+        "LF 2015 art. 17",
+    ),
+    south(
+        Validity::new((2020, 1, 1), (2024, 12, 31)),
+        NINE_WILAYAS,
+        HYDROCARBONS,
+        "LFC 2020 art. 32",
+    ),
+    south(
+        Validity::new((2025, 1, 1), (2029, 12, 31)),
+        NINE_WILAYAS,
+        HYDROCARBONS,
+        "LF 2025 art. 124",
+    ),
+];
