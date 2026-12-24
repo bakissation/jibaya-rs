@@ -5,10 +5,11 @@ use crate::{Day, JibayaError};
 
 /// Where a figure is written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct LawRef {
     /// The code, law or decree: "CIDTA".
     pub text: &'static str,
-    /// Its article: "104".
+    /// Its article, in the numbering of the time: "104 II-3 a" since 2022, "104" before.
     pub article: &'static str,
     /// The text that gave the article its present words: "LF 2022 art. 31".
     pub written_by: &'static str,
@@ -16,6 +17,7 @@ pub struct LawRef {
 
 /// The days a row is in force, both included.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct Validity {
     /// The first day.
     pub from: Day,

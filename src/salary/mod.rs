@@ -2,6 +2,8 @@
 //!
 //! Every table has the days it is in force. A day that no text read covers is an error, never the nearest row:
 //! see [`JibayaError::UnknownDay`](crate::JibayaError::UnknownDay).
+//!
+//! A caller reads the rows and never builds one. Each names its article, and so does each relief.
 
 mod arrears;
 mod contributions;

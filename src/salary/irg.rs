@@ -10,7 +10,7 @@ use crate::{Day, JibayaError};
 pub struct IrgCase {
     /// The situation of the person.
     pub status: IrgStatus,
-    /// Whether the person is married. Only the scale of 2003 asks.
+    /// Whether the person is married. Only the scales before 2008 ask.
     pub married: bool,
     /// The share of the tax that comes off, from 0 to 1: the one of
     /// [`southern_reduction`](super::southern_reduction) for a person who has it, else 0.
@@ -30,13 +30,15 @@ pub struct MonthlyIrg {
     pub after_relief: Decimal,
     /// The tax after the reduction of the person.
     pub after_reduction: Decimal,
-    /// The tax due: to the nearest 0.10 DA, a half up (CIDTA 324-1).
+    /// The tax due: to the nearest 0.10 DA, a half up (CIDTA 324-1). A tax collected is rounded to the dinar
+    /// when it is paid (LF 2016 art. 36), which this crate does not do.
     pub tax: Dinar,
 }
 
-/// The tax on the pay of a full month, contributions already taken off (CIDTA 104 II-3 a).
+/// The tax on the pay of a full month, contributions already taken off (CIDTA 104 II-3 a; 104 before 2022).
 ///
-/// For a part of a month, give the base brought to the month and multiply the tax by the same part.
+/// For a part of a month, give the base brought to the month and multiply the tax by the same part. An amount is
+/// first taken to 15 decimals: the noise of a division, 30,009.999...96 for 30,010, would lower the base by 10 DA.
 ///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for a base under 0 or beyond what a [`Dinar`] holds, and for a reduction
@@ -122,7 +124,7 @@ pub enum OccasionalWork {
     OtherIntellectual,
 }
 
-/// The tax on occasional intellectual work, which settles the income tax on it (CIDTA 104 II-3 b and c).
+/// The tax on occasional intellectual work, which settles the income tax on it (CIDTA 104 II-3 c).
 ///
 /// # Errors
 /// [`JibayaError::UnknownDay`] when no text read covers the day, [`JibayaError::InvalidInput`] for an amount

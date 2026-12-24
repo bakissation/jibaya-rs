@@ -5,11 +5,16 @@
     {"fn":"arrearsMonths","args":{"owed":[["2026-03-18","2026-03-31"]]},"expect":{"months":1},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[["2026-03-18","2026-06-14"]]},"expect":{"months":2},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[["2026-02-14","2026-02-28"]]},"expect":{"months":1},"law":"CIDTA 128-3 c"},
+    {"fn":"arrearsMonths","args":{"owed":[["2026-02-14","2026-03-31"]]},"expect":{"months":2},"law":"CIDTA 128-3 c"},
+    {"fn":"arrearsMonths","args":{"owed":[["2026-02-15","2026-03-31"]]},"expect":{"months":1},"law":"CIDTA 128-3 c"},
+    {"fn":"arrearsMonths","args":{"owed":[["2024-02-15","2024-03-31"]]},"expect":{"months":2},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[["2026-03-01","2026-03-07"],["2026-03-24","2026-03-31"],["2026-04-01","2026-04-30"]]},"expect":{"months":2},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[["2026-03-01","2026-03-10"],["2026-03-05","2026-03-14"],["2026-04-01","2026-04-30"]]},"expect":{"months":1},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[["2025-12-01","2026-01-31"]]},"expect":{"months":2},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[]},"expect":{"error":"INVALID_INPUT"},"law":"CIDTA 128-3 c"},
     {"fn":"arrearsMonths","args":{"owed":[["2026-03-31","2026-03-01"]]},"expect":{"error":"INVALID_INPUT"},"law":"CIDTA 128-3 c"},
+    {"fn":"arrearsMonths","args":{"owed":[["0001-01-01","5462-03-31"]]},"expect":{"months":65535},"law":"CIDTA 128-3 c: 5,461 years of 12 months, and 3"},
+    {"fn":"arrearsMonths","args":{"owed":[["0001-01-01","5462-04-30"]]},"expect":{"error":"INVALID_INPUT"},"law":"one month more than the 65,535 of the answer"},
     {"fn":"arrearsIrg","args":{"reference":"40950","arrears":"27300","months":3,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"perMonth":"9100","with":{"cutBase":5005000,"scaleTax":"7313.5","abatement":"1500","afterRelief":"5813.5","afterReduction":"5813.5","tax":581350},"without":{"cutBase":4095000,"scaleTax":"4856.5","abatement":"1500","afterRelief":"3356.5","afterReduction":"3356.5","tax":335650},"tax":737100},"law":"CIDTA 128-3 a, d"},
     {"fn":"arrearsIrg","args":{"reference":"30000","arrears":"10920","months":4,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"perMonth":"2730","with":{"cutBase":3273000,"scaleTax":"2927.9","abatement":"1171.16","afterRelief":"1228.4609","afterReduction":"1228.4609","tax":122850},"without":{"cutBase":3000000,"scaleTax":"0","abatement":"0","afterRelief":"0","afterReduction":"0","tax":0},"tax":491400},"law":"CIDTA 128-3 a, d"},
     {"fn":"arrearsIrg","args":{"reference":"30000","arrears":"10920","months":12,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"perMonth":"910","with":{"cutBase":3091000,"scaleTax":"2509.3","abatement":"1003.72","afterRelief":"553.7762","afterReduction":"553.7762","tax":55380},"without":{"cutBase":3000000,"scaleTax":"0","abatement":"0","afterRelief":"0","afterReduction":"0","tax":0},"tax":664560},"law":"CIDTA 128-3 a, d"},
@@ -23,6 +28,7 @@
     {"fn":"arrearsIrg","args":{"reference":"1000","arrears":"-9000","months":3,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"perMonth":"-3000","with":{"cutBase":0,"scaleTax":"0","abatement":"0","afterRelief":"0","afterReduction":"0","tax":0},"without":{"cutBase":100000,"scaleTax":"0","abatement":"0","afterRelief":"0","afterReduction":"0","tax":0},"tax":0},"law":"CIDTA 128-3 a, d"},
     {"fn":"arrearsIrg","args":{"reference":"40950","arrears":"27300","months":0,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"error":"INVALID_INPUT"},"law":"CIDTA 128-3 a, d"},
     {"fn":"arrearsIrg","args":{"reference":"-0.01","arrears":"27300","months":3,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"error":"INVALID_INPUT"},"law":"CIDTA 128-3 a, d"},
-    {"fn":"arrearsIrg","args":{"reference":"40950","arrears":"27300","months":3,"status":"ordinary","married":false,"reduction":"0","paidOn":"2027-01-01"},"expect":{"error":"UNKNOWN_DAY"},"law":"CIDTA 128-3 a, d"}
+    {"fn":"arrearsIrg","args":{"reference":"40950","arrears":"27300","months":3,"status":"ordinary","married":false,"reduction":"0","paidOn":"2027-01-01"},"expect":{"error":"UNKNOWN_DAY"},"law":"CIDTA 128-3 a, d"},
+    {"fn":"arrearsIrg","args":{"reference":"0","arrears":"270000000000000","months":3,"status":"ordinary","married":false,"reduction":"0","paidOn":"2026-06-30"},"expect":{"error":"INVALID_INPUT"},"law":"CIDTA 128-3 a: 3 x 31,499,999,978,700 DA of tax, over the 90,071,992,547,409.91 that an amount holds"}
   ]
 }

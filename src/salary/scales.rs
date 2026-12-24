@@ -8,11 +8,14 @@ use crate::{Day, JibayaError};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ScaleId {
-    /// 2003 to 2007.
+    /// 2003 and 2004.
     From2003,
-    /// 2008 and 2009.
+    /// 2005 to 2007: the scale of 2003, and a relief that goes further for disabled workers.
+    From2005,
+    /// 2008 and 2009. Its relief is given from 1 January 2008: LFC 2008 art. 3, which writes it, has no day
+    /// of effect and came out on 27 July 2008.
     From2008,
-    /// 2010 to 31 May 2020: the brackets of 2008, and a relief for disabled workers and retirees.
+    /// 2010 to 31 May 2020: the scale of 2008, and a second relief for disabled workers and retirees.
     From2010,
     /// 1 June to 31 December 2020: nothing is due up to 30,000 DA.
     FromJune2020,
@@ -23,7 +26,17 @@ pub enum ScaleId {
 }
 
 /// A monthly scale: every figure is for one month.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+///
+/// A caller reads the scales of the law and never owns one, so that no tax is calculated on another:
+///
+/// ```compile_fail
+/// use jibaya::salary::{ScaleId, irg_scale_by_id};
+///
+/// let mut scale = *irg_scale_by_id(ScaleId::From2022);
+/// scale.brackets = &[];
+/// ```
+#[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct IrgScale {
     /// Its name.
     pub id: ScaleId,
@@ -43,6 +56,7 @@ pub struct IrgScale {
 
 /// The rate on the part of the base above an amount, up to the next bracket.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Bracket {
     /// The amount.
     pub above: Dinar,
@@ -52,6 +66,7 @@ pub struct Bracket {
 
 /// A share of the tax, held between two amounts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Abatement {
     /// The share: 40 is 40 %.
     pub percent: Decimal,
@@ -66,7 +81,7 @@ pub struct Abatement {
 pub enum Abatements {
     /// The same for everybody.
     Same(Abatement),
-    /// By family, in the scale of 2003.
+    /// By family, until the end of 2007.
     ByFamily {
         /// For a person who is not married, children or not.
         single: Abatement,
@@ -77,6 +92,7 @@ pub enum Abatements {
 
 /// A second relief, for some bases and some people.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Relief {
     /// Who has it.
     pub statuses: &'static [IrgStatus],
@@ -86,6 +102,8 @@ pub struct Relief {
     pub below: Dinar,
     /// What it does to the tax left by the abatement.
     pub rule: ReliefRule,
+    /// Where it is written, which is not always the article of the scale.
+    pub law: LawRef,
 }
 
 /// What a relief does to the tax.
@@ -116,12 +134,13 @@ pub enum IrgStatus {
     Ordinary,
     /// A worker with a motor or mental disability, blind, or deaf and mute, who proves it.
     DisabledWorker,
-    /// A retiree of the general scheme.
+    /// A retiree of the general scheme. No relief names one before 2008.
     GeneralSchemeRetiree,
 }
 
 /// The reduction of the income tax in the southern wilayas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SouthernReduction {
     /// The share of the tax that comes off, from 0 to 1.
     pub share: Decimal,
@@ -180,11 +199,12 @@ pub fn irg_scale(on: Day) -> Result<&'static IrgScale, JibayaError> {
 pub fn irg_scale_by_id(id: ScaleId) -> &'static IrgScale {
     match id {
         ScaleId::From2003 => &SCALES[0],
-        ScaleId::From2008 => &SCALES[1],
-        ScaleId::From2010 => &SCALES[2],
-        ScaleId::FromJune2020 => &SCALES[3],
-        ScaleId::From2021 => &SCALES[4],
-        ScaleId::From2022 => &SCALES[5],
+        ScaleId::From2005 => &SCALES[1],
+        ScaleId::From2008 => &SCALES[2],
+        ScaleId::From2010 => &SCALES[3],
+        ScaleId::FromJune2020 => &SCALES[4],
+        ScaleId::From2021 => &SCALES[5],
+        ScaleId::From2022 => &SCALES[6],
     }
 }
 
@@ -211,31 +231,62 @@ const fn abatement(percent: u32, least: i64, most: i64) -> Abatement {
     }
 }
 
-const fn relief(statuses: &'static [IrgStatus], from: i64, below: i64, rule: ReliefRule) -> Relief {
+const fn relief(
+    statuses: &'static [IrgStatus],
+    from: i64,
+    below: i64,
+    rule: ReliefRule,
+    law: LawRef,
+) -> Relief {
     Relief {
         statuses,
         from: da(from),
         below: da(below),
         rule,
+        law,
     }
 }
 
-const fn share(percent: u32) -> ReliefRule {
-    ReliefRule::Share {
+/// The exemption of CIDTA 68 d, which LF 2021 art. 8 repealed.
+const fn exempt(statuses: &'static [IrgStatus], below: i64, written_by: &'static str) -> Relief {
+    let law = cidta("68 d", written_by);
+    relief(statuses, 0, below, ReliefRule::Exempt, law)
+}
+
+const fn share_2010(from: i64, below: i64, percent: u32) -> Relief {
+    let rule = ReliefRule::Share {
         percent: decimal(percent, 0),
         most: da(1_000),
+    };
+    relief(REDUCED, from, below, rule, LFC_2010)
+}
+
+/// LF 2005 changed the relief and left the scale as it was.
+const fn scale_2003(id: ScaleId, validity: Validity, reliefs: &'static [Relief]) -> IrgScale {
+    IrgScale {
+        id,
+        validity,
+        brackets: BRACKETS_2003,
+        exempt_up_to: Dinar::ZERO,
+        abatements: Abatements::ByFamily {
+            single: abatement(10, 300, 1_500),
+            married: abatement(30, 400, 1_500),
+        },
+        reliefs,
+        law: cidta("104", "LF 2003 art. 14"),
     }
 }
 
-const fn cidta(written_by: &'static str) -> LawRef {
+const fn cidta(article: &'static str, written_by: &'static str) -> LawRef {
     LawRef {
         text: "CIDTA",
-        article: "104",
+        article,
         written_by,
     }
 }
 
 const EVERYBODY: &[IrgStatus] = &[IrgStatus::Ordinary];
+const DISABLED: &[IrgStatus] = &[IrgStatus::DisabledWorker];
 const REDUCED: &[IrgStatus] = &[IrgStatus::DisabledWorker, IrgStatus::GeneralSchemeRetiree];
 
 const BRACKETS_2003: &[Bracket] = &[
@@ -258,37 +309,34 @@ const BRACKETS_2022: &[Bracket] = &[
     bracket(320_000, 35),
 ];
 
+const LFC_2010: LawRef = cidta("104", "LFC 2010 art. 2, 3");
+const LFC_2020: LawRef = cidta("104", "LFC 2020 art. 9");
+const LF_2021: LawRef = cidta("104", "LF 2021 art. 12");
+const LF_2022: LawRef = cidta("104 II-3 a", "LF 2022 art. 31");
+
 const FORTY_PERCENT: Abatements = Abatements::Same(abatement(40, 1_000, 1_500));
 
-/// CIDTA 68 d, written by LFC 2008 art. 3.
-const EXEMPT_UNDER_20_000: Relief = relief(REDUCED, 0, 20_000, ReliefRule::Exempt);
-const ORDINARY_2020: Relief = relief(
-    EVERYBODY,
-    30_000,
-    35_000,
-    ReliefRule::Linear {
-        times: (8, 3),
-        less: (20_000, 3),
-    },
-);
+const EXEMPT_UNDER_20_000: Relief = exempt(REDUCED, 20_000, "LFC 2008 art. 3");
+const ORDINARY_2020: ReliefRule = ReliefRule::Linear {
+    times: (8, 3),
+    less: (20_000, 3),
+};
 const REDUCED_2020: ReliefRule = ReliefRule::Linear {
     times: (5, 3),
     less: (12_500, 3),
 };
 
-static SCALES: [IrgScale; 6] = [
-    IrgScale {
-        id: ScaleId::From2003,
-        validity: Validity::new((2003, 1, 1), (2007, 12, 31)),
-        brackets: BRACKETS_2003,
-        exempt_up_to: Dinar::ZERO,
-        abatements: Abatements::ByFamily {
-            single: abatement(10, 300, 1_500),
-            married: abatement(30, 400, 1_500),
-        },
-        reliefs: &[],
-        law: cidta("LF 2003 art. 14"),
-    },
+static SCALES: [IrgScale; 7] = [
+    scale_2003(
+        ScaleId::From2003,
+        Validity::new((2003, 1, 1), (2004, 12, 31)),
+        &[exempt(DISABLED, 12_000, "LF 1998 art. 8")],
+    ),
+    scale_2003(
+        ScaleId::From2005,
+        Validity::new((2005, 1, 1), (2007, 12, 31)),
+        &[exempt(DISABLED, 15_000, "LF 2005 art. 6")],
+    ),
     IrgScale {
         id: ScaleId::From2008,
         validity: Validity::new((2008, 1, 1), (2009, 12, 31)),
@@ -296,7 +344,7 @@ static SCALES: [IrgScale; 6] = [
         exempt_up_to: Dinar::ZERO,
         abatements: FORTY_PERCENT,
         reliefs: &[EXEMPT_UNDER_20_000],
-        law: cidta("LF 2008 art. 5; LFC 2008 art. 3"),
+        law: cidta("104", "LF 2008 art. 5"),
     },
     IrgScale {
         id: ScaleId::From2010,
@@ -306,12 +354,12 @@ static SCALES: [IrgScale; 6] = [
         abatements: FORTY_PERCENT,
         reliefs: &[
             EXEMPT_UNDER_20_000,
-            relief(REDUCED, 20_000, 25_000, share(80)),
-            relief(REDUCED, 25_000, 30_000, share(60)),
-            relief(REDUCED, 30_000, 35_000, share(30)),
-            relief(REDUCED, 35_000, 40_000, share(10)),
+            share_2010(20_000, 25_000, 80),
+            share_2010(25_000, 30_000, 60),
+            share_2010(30_000, 35_000, 30),
+            share_2010(35_000, 40_000, 10),
         ],
-        law: cidta("LFC 2010 art. 2, 3"),
+        law: LFC_2010,
     },
     IrgScale {
         id: ScaleId::FromJune2020,
@@ -319,8 +367,11 @@ static SCALES: [IrgScale; 6] = [
         brackets: BRACKETS_2008,
         exempt_up_to: da(30_000),
         abatements: FORTY_PERCENT,
-        reliefs: &[ORDINARY_2020, relief(REDUCED, 30_000, 40_000, REDUCED_2020)],
-        law: cidta("LFC 2020 art. 9"),
+        reliefs: &[
+            relief(EVERYBODY, 30_000, 35_000, ORDINARY_2020, LFC_2020),
+            relief(REDUCED, 30_000, 40_000, REDUCED_2020, LFC_2020),
+        ],
+        law: LFC_2020,
     },
     IrgScale {
         id: ScaleId::From2021,
@@ -328,8 +379,11 @@ static SCALES: [IrgScale; 6] = [
         brackets: BRACKETS_2008,
         exempt_up_to: da(30_000),
         abatements: FORTY_PERCENT,
-        reliefs: &[ORDINARY_2020, relief(REDUCED, 30_000, 42_500, REDUCED_2020)],
-        law: cidta("LF 2021 art. 12"),
+        reliefs: &[
+            relief(EVERYBODY, 30_000, 35_000, ORDINARY_2020, LF_2021),
+            relief(REDUCED, 30_000, 42_500, REDUCED_2020, LF_2021),
+        ],
+        law: LF_2021,
     },
     IrgScale {
         id: ScaleId::From2022,
@@ -346,6 +400,7 @@ static SCALES: [IrgScale; 6] = [
                     times: (137, 51),
                     less: (27_925, 8),
                 },
+                LF_2022,
             ),
             relief(
                 REDUCED,
@@ -355,9 +410,10 @@ static SCALES: [IrgScale; 6] = [
                     times: (93, 61),
                     less: (81_213, 41),
                 },
+                LF_2022,
             ),
         ],
-        law: cidta("LF 2022 art. 31"),
+        law: LF_2022,
     },
 ];
 

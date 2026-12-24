@@ -6,6 +6,7 @@ use crate::{Day, JibayaError};
 
 /// The guaranteed minimum wage (SNMG).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MinimumWage {
     /// For a month.
     pub month: Dinar,

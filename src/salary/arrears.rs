@@ -25,10 +25,14 @@ pub struct ArrearsIrg {
 }
 
 /// How many months the arrears are for (CIDTA 128-3 c): the calendar months with at least fifteen days
-/// owed, and 1 when there is none. Each period has its first and last day, both owed.
+/// owed. Each period has its first and last day, both owed.
+///
+/// The text counts a period under fifteen days as null. The answer is still 1 at least, because
+/// [`arrears_irg`] divides by it.
 ///
 /// # Errors
-/// [`JibayaError::InvalidInput`] without a period, or for one that ends before it begins.
+/// [`JibayaError::InvalidInput`] without a period, for one that ends before it begins, and for more than
+/// 65,535 months.
 pub fn arrears_months(owed: &[(Day, Day)]) -> Result<u16, JibayaError> {
     // One bit for each day, so that a day given twice counts once.
     let mut days: BTreeMap<(i16, u8), u32> = BTreeMap::new();

@@ -11,8 +11,9 @@ use rust_decimal::Decimal;
 
 type RowOn = fn(Day) -> Result<&'static Validity, JibayaError>;
 
-const SCALES: [ScaleId; 6] = [
+const SCALES: [ScaleId; 7] = [
     ScaleId::From2003,
+    ScaleId::From2005,
     ScaleId::From2008,
     ScaleId::From2010,
     ScaleId::FromJune2020,
@@ -66,7 +67,7 @@ fn validity_has_no_hole() {
             |on| irg_scale(on).map(|row| &row.validity),
             day(2003, 1, 1),
             day(2026, 12, 31),
-            6,
+            7,
         ),
         (
             "south",

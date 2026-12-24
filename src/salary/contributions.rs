@@ -21,6 +21,7 @@ pub enum Branch {
 
 /// The rates of a branch: 11.5 is 11.5 %.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CnasBranch {
     /// The branch.
     pub branch: Branch,
@@ -34,6 +35,7 @@ pub struct CnasBranch {
 
 /// The rates of the social contributions on a salary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CnasRates {
     /// The five branches.
     pub branches: [CnasBranch; 5],

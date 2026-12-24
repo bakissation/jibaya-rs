@@ -33,12 +33,12 @@ const irg = (found) => ({
 const abatement = ({ percent, least, most }) => ({ percent, least: least.centimes, most: most.centimes });
 const row = ({ validity, law }) => ({ from: validity.from, to: validity.to, law });
 
-function relief({ statuses, from, below, rule }) {
+function relief({ statuses, from, below, rule, law }) {
   const band = { statuses, from: from.centimes, below: below.centimes };
   switch (rule.kind) {
-    case 'exempt': return { ...band, exempt: true };
-    case 'share': return { ...band, share: { percent: rule.percent, most: rule.most.centimes } };
-    default: return { ...band, linear: { times: rule.times, less: rule.less } };
+    case 'exempt': return { ...band, exempt: true, law };
+    case 'share': return { ...band, share: { percent: rule.percent, most: rule.most.centimes }, law };
+    default: return { ...band, linear: { times: rule.times, less: rule.less }, law };
   }
 }
 

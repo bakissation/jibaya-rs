@@ -246,17 +246,22 @@ fn relief(relief: &Relief) -> Value {
         "from": relief.from.centimes(),
         "below": relief.below.centimes(),
         name: rule,
+        "law": law(&relief.law),
     })
 }
 
-fn row(fields: Value, validity: &Validity, law: &LawRef) -> Value {
+fn law(law: &LawRef) -> Value {
+    json!({ "text": law.text, "article": law.article, "writtenBy": law.written_by })
+}
+
+fn row(fields: Value, validity: &Validity, written: &LawRef) -> Value {
     let Value::Object(mut fields) = fields else {
         panic!("not a row: {fields}");
     };
     let more = json!({
         "from": validity.from.to_string(),
         "to": validity.to.to_string(),
-        "law": { "text": law.text, "article": law.article, "writtenBy": law.written_by },
+        "law": law(written),
     });
     fields.extend(more.as_object().cloned().unwrap());
     Value::Object(fields)
@@ -274,6 +279,7 @@ fn status(name: &str) -> IrgStatus {
 fn scale_id(name: &str) -> ScaleId {
     match name {
         "From2003" => ScaleId::From2003,
+        "From2005" => ScaleId::From2005,
         "From2008" => ScaleId::From2008,
         "From2010" => ScaleId::From2010,
         "FromJune2020" => ScaleId::FromJune2020,
