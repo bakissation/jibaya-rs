@@ -4,7 +4,8 @@ What Algerian law fixes about a salary, by date, for Rust: the income tax withhe
 contributions (**CNAS**, **CACOBATPH**), training taxes and the minimum wage (**SNMG**).
 
 - **By date**: every table has the days it is in force and the article it comes from. A day that no text read covers is an error, never the nearest figure.
-- **Exact**: decimals and whole centimes, no floating point. Bases are cut and taxes rounded as article 324 of the tax code says.
+- **Exact**: decimals and whole centimes, no floating point. Bases are cut and taxes rounded as article 324 of the tax code says. An amount is taken to 15 decimals first, so that the noise of a division (30,009.999...96) does not lower a base by 10 DA.
+- **Not the payment**: a tax collected is rounded to the dinar when it is paid (LF 2016 art. 36), which the crate does not do.
 - **Explained**: a tax comes with its parts: cut base, brackets, abatement, relief, reduction.
 - **Shared vectors**: the test cases give the law beside each figure, and the npm package [`@bakissation/jibaya`](https://www.npmjs.com/package/@bakissation/jibaya) runs the same files.
 
@@ -54,6 +55,11 @@ fn main() -> Result<(), JibayaError> {
 | Building trades | `building_shares` | March 1997 to 2026 |
 | Training taxes | `training_taxes` | 2026 |
 | Minimum wage | `minimum_wage` | 2012 to 2026 |
+
+Two readings to know:
+
+- The exemption under 20,000 DA for disabled workers and retirees is given from 1 January 2008. Its text, LFC 2008 art. 3, gives no day of effect and came out in July 2008.
+- A period of arrears under 15 days counts as null (article 128-3 c of the tax code), but `arrears_months` counts one month at least, because `arrears_irg` divides by them.
 
 ## Who maintains it
 
