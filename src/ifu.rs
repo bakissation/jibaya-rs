@@ -5,6 +5,7 @@ use crate::{JibayaError, rates};
 
 /// What a small business does (CIDTA 282 sexies).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IfuActivity {
     /// Production and sale of goods.
     Goods,

@@ -8,6 +8,7 @@ use crate::{JibayaError, rates};
 
 /// What a property is let for (CIDTA 104 II-2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum RentalUse {
     /// A home.
     Home,
@@ -21,6 +22,7 @@ pub enum RentalUse {
 
 /// What pays an interest (CIDTA 104 II-4 b).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum InterestKind {
     /// A claim, a deposit or a guarantee: on account of the income tax.
     Claim,

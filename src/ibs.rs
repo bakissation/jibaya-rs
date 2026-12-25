@@ -5,6 +5,7 @@ use crate::{JibayaError, rates};
 
 /// What a company does (CIDTA 150-1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IbsActivity {
     /// Production of goods.
     Production {
@@ -22,6 +23,7 @@ pub enum IbsActivity {
 
 /// Income of a company that is taxed at source (CIDTA 150-2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IbsWithholding {
     /// Claims, deposits and guarantees.
     Interest,

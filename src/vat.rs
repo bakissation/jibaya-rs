@@ -33,6 +33,7 @@ pub fn prorata(vat: Dinar, percent: Decimal) -> Result<Dinar, JibayaError> {
 
 /// Whether an invoice was paid in cash.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Cash {
     /// Paid by other means.
     No,
