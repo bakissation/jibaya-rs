@@ -479,7 +479,9 @@ const files = {
     vat(-100000_00, '19', -19000_00),
     vat(-50, '19', -10),
     vat(100000_00, '-19', INVALID_INPUT),
-    vat(9007199254740991, '101', INVALID_INPUT),
+    vat(9007199254740991, '100', 9007199254740991),
+    vat(100000_00, '100.01', INVALID_INPUT),
+    vat(100000_00, '2026', INVALID_INPUT), // a year given as a rate
     prorata(0, '61.2', 0),
     prorata(19000_00, '61', 11590_00),
     prorata(19000_00, '61.000001', 11780_00),
@@ -501,7 +503,13 @@ const files = {
       [{ inclTax: 1000000_00, cash: 'yes' }, true],
       [{ inclTax: 999999_99, cash: 'yes' }, true],
       [{ inclTax: 0, cash: 'yes' }, true],
-      [{ inclTax: -1000000_01, cash: 'yes' }, true],
+    ]),
+    ...yearly('isVATDeductible', 'deductible', 'a reading: CTCA 30 does not speak of credit notes', [
+      [{ inclTax: -1190000_00, cash: 'yes' }, false],
+      [{ inclTax: -1000000_01, cash: 'yes' }, false],
+      [{ inclTax: -1000000_00, cash: 'yes' }, true],
+      [{ inclTax: -1190000_00, cash: 'banked' }, true],
+      [{ inclTax: -1190000_00, cash: 'no' }, true],
     ]),
   ],
   stamp: [
@@ -528,6 +536,12 @@ const files = {
       [{ cash: 100000_01 }, 2002_00],
       [{ cash: 600000_00 }, 12000_00],
       [{ cash: -1 }, INVALID_INPUT],
+    ]),
+    // "N'est pas soumis à une progressivité par tranche": the three examples.
+    ...yearly('computeStampDuty', 'duty', 'Timbre 100-I; DGI circular 14 of 5 March 2025, IV', [
+      [{ cash: 25000_00 }, 250_00],
+      [{ cash: 35000_00 }, 525_00],
+      [{ cash: 350000_00 }, 7000_00],
     ]),
   ],
   ibs: [
@@ -594,6 +608,11 @@ const files = {
       instalments(3_33, 0),
       instalments(3_34, 1_00),
       instalments(-1, INVALID_INPUT),
+    ]),
+    // March 2026 on the tax of 2024, then June on the one of 2025.
+    ...yearly('ibsInstallments', 'instalments', 'CIDTA 356-3, the instalment due before the return', [
+      instalments(100000_00, 30000_00),
+      instalments(260000_00, 78000_00),
     ]),
   ],
   ifu: [

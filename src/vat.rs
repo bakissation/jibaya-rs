@@ -8,9 +8,9 @@ use crate::{JibayaError, rates};
 /// VAT of its invoice to the same centime. The rates of a year are in [`rates()`].
 ///
 /// # Errors
-/// [`JibayaError::InvalidInput`] for a rate under 0, or a tax beyond what a [`Dinar`] holds.
+/// [`JibayaError::InvalidInput`] for a rate that is not between 0 and 100: it may be a year.
 pub fn vat(base: Dinar, rate: Decimal) -> Result<Dinar, JibayaError> {
-    if rate < Decimal::ZERO {
+    if rate < Decimal::ZERO || rate > Decimal::ONE_HUNDRED {
         return Err(JibayaError::InvalidInput("rate"));
     }
     share(base, rate, "base")
@@ -45,9 +45,12 @@ pub enum Cash {
 /// Whether the VAT of an invoice may be deducted, by how it was paid: not when it is over 1,000,000 DA, tax included,
 /// and paid in cash, unless the cash went into a bank or postal account (CTCA 30).
 ///
+/// Our reading, as the article does not speak of it: a credit note, under 0, is taken by its size, so that the one of an
+/// invoice that was refused gives no VAT back. For a credit note on a part of an invoice, ask for the invoice.
+///
 /// # Errors
 /// [`JibayaError::UnknownYear`] when the codes of the year were not read.
 pub fn may_deduct_vat(incl_tax: Dinar, cash: Cash, year: i16) -> Result<bool, JibayaError> {
     let limit = rates(year)?.vat.cash_limit;
-    Ok(cash != Cash::Yes || incl_tax <= limit)
+    Ok(cash != Cash::Yes || incl_tax.abs() <= limit)
 }
