@@ -1,12 +1,15 @@
 # jibaya
 
-What Algerian law fixes about a salary, by date, for Rust: the income tax withheld (**IRG**), arrears, social
-contributions (**CNAS**, **CACOBATPH**), training taxes and the minimum wage (**SNMG**).
+Algerian taxes for Rust. By year: **VAT** (TVA), stamp duty on cash (timbre), tax on profits (**IBS**), single tax on
+turnover (**IFU**), late payment penalties, **CASNOS** and the income tax (**IRG**) outside salaries. By day, what the
+law fixes about a salary: the IRG withheld, arrears, social contributions (**CNAS**, **CACOBATPH**), training taxes and
+the minimum wage (**SNMG**).
 
-- **By date**: every table has the days it is in force and the article it comes from. A day that no text read covers is an error, never the nearest figure.
-- **Exact**: decimals and whole centimes, no floating point. Bases are cut and taxes rounded as article 324 of the tax code says. An amount is taken to 15 decimals first, so that the noise of a division (30,009.999...96) does not lower a base by 10 DA.
+- **By date**: every figure has its article, and the year or the days it is in force. A year or a day that no text read covers is an error: there is no default and never the nearest figure.
+- **Exact**: decimals and whole centimes, no floating point. For a salary, bases are cut and taxes rounded as article 324 of the tax code says. An amount is taken to 15 decimals first, so that the noise of a division (30,009.999...96) does not lower a base by 10 DA.
+- **To the centime** elsewhere, but for the instalments of the IBS, which their article cuts to the dinar. Rounding a return as article 324 says is left to the caller.
 - **Not the payment**: a tax collected is rounded to the dinar when it is paid (LF 2016 art. 36), which the crate does not do.
-- **Explained**: a tax comes with its parts: cut base, brackets, abatement, relief, reduction.
+- **Explained**: the tax on a salary comes with its parts: cut base, brackets, abatement, relief, reduction.
 - **Shared vectors**: the test cases give the law beside each figure, and the npm package [`@bakissation/jibaya`](https://www.npmjs.com/package/@bakissation/jibaya) runs the same files.
 
 It is not legal advice: check the figures against the texts before you rely on them.
@@ -44,6 +47,46 @@ fn main() -> Result<(), JibayaError> {
 }
 ```
 
+A business, by year:
+
+```rust
+use dinar::Dinar;
+use jibaya::{Cash, IbsActivity, JibayaError, ibs_due, ibs_instalments, may_deduct_vat, rates, stamp_duty, vat};
+
+fn main() -> Result<(), JibayaError> {
+    let da = |dinars| Dinar::from_dinars(dinars).expect("an amount");
+
+    // 840,000 DA before tax, paid in cash.
+    let tax = vat(da(840_000), rates(2026)?.vat.normal)?;
+    assert_eq!(tax, da(159_600));
+    assert_eq!(stamp_duty(da(999_600), 2026)?, da(19_992));
+    assert!(may_deduct_vat(da(999_600), Cash::Yes, 2026)?);
+    assert!(!may_deduct_vat(da(1_190_000), Cash::Yes, 2026)?);
+
+    // A profit of 1,000,000 DA in trade, then what is paid in advance the year after.
+    let due = ibs_due(da(1_000_000), IbsActivity::Other, 2025)?;
+    assert_eq!(due, da(260_000));
+    let [march, ..] = ibs_instalments(due, 2026)?;
+    assert_eq!((march.day, march.month, march.amount), (20, 3, da(78_000)));
+
+    assert_eq!(rates(2027), Err(JibayaError::UnknownYear(2027)));
+    Ok(())
+}
+```
+
+| Subject | Functions | Years read |
+|---|---|---|
+| The figures of a year | `rates` | 2025, 2026 |
+| VAT, prorata, deduction of cash purchases | `vat`, `prorata`, `may_deduct_vat` | 2025, 2026 |
+| Stamp duty on cash | `stamp_duty` | 2025, 2026 |
+| Tax on profits | `ibs`, `ibs_due`, `ibs_withholding`, `ibs_instalments` | 2025, 2026 |
+| Single tax on turnover | `ifu`, `ifu_due` | 2025, 2026 |
+| Penalties | `late_payment_penalty`, `late_return_and_payment_penalty`, `insufficiency_penalty` | 2025, 2026 |
+| Self-employed contribution | `casnos` | 2025, 2026 |
+| Income tax outside salaries | `annual_irg`, `rental_irg`, `dividend_irg`, `interest_irg`, `real_estate_gain_irg`, `securities_gain_irg` | 2025, 2026 |
+
+What is about a salary is in `jibaya::salary`:
+
 | Subject | Functions | Days read |
 |---|---|---|
 | Monthly income tax | `irg_scale`, `irg_scale_by_id`, `monthly_irg` | 2003 to 2026 |
@@ -56,10 +99,18 @@ fn main() -> Result<(), JibayaError> {
 | Training taxes | `training_taxes` | 2026 |
 | Minimum wage | `minimum_wage` | 2012 to 2026 |
 
-Two readings to know:
+Readings to know:
 
+- The stamp duty takes the rate of the whole sum, not a rate for each part of it, by the words "sommes dont le montant est supérieur à": 30,000 DA pay 300 and 30,000.01 pay 451.50.
+- A prorata that is a whole percentage stays as it is. Only the others go up to the unit.
+- The base of the CASNOS follows the reference wage of 18,000 DA a month, not the minimum wage in force, for what is due on 1 January 2025 and 2026.
 - The exemption under 20,000 DA for disabled workers and retirees is given from 1 January 2008. Its text, LFC 2008 art. 3, gives no day of effect and came out in July 2008.
 - A period of arrears under 15 days counts as null (article 128-3 c of the tax code), but `arrears_months` counts one month at least, because `arrears_irg` divides by them.
+
+## Only in the npm package
+
+Property tax (taxe foncière), registration duties, depreciation, indirect duties, and the helpers that put several taxes
+together: payslip, gross from net, invoice, VAT return, yearly total of a self-employed person.
 
 ## Who maintains it
 
