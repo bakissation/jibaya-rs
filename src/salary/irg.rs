@@ -162,7 +162,7 @@ fn cut(base: Decimal) -> Result<Decimal, JibayaError> {
     Ok((base / unit).trunc() * unit)
 }
 
-fn bracket_tax(base: Decimal, brackets: &[Bracket]) -> Decimal {
+pub(crate) fn bracket_tax(base: Decimal, brackets: &[Bracket]) -> Decimal {
     let mut tax = Decimal::ZERO;
     for (at, bracket) in brackets.iter().enumerate() {
         let above = in_dinars(bracket.above);

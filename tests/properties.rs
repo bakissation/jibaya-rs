@@ -5,7 +5,7 @@ use jibaya::salary::{
     ArrearsIrg, IrgCase, IrgStatus, ScaleId, Validity, arrears_irg, cnas_rates, irg_scale,
     irg_scale_by_id, minimum_wage, monthly_irg, southern_reduction,
 };
-use jibaya::{Day, JibayaError};
+use jibaya::{Day, JibayaError, annual_irg, ibs_instalments, prorata, rates, stamp_duty, vat};
 use proptest::prelude::*;
 use rust_decimal::Decimal;
 
@@ -121,6 +121,41 @@ fn validity_has_no_hole() {
 }
 
 #[test]
+fn a_year_is_read_or_refused() {
+    for year in [i16::MIN, -2026, 0, 2024, 2027, i16::MAX] {
+        assert_eq!(rates(year).err(), Some(JibayaError::UnknownYear(year)));
+    }
+}
+
+#[test]
+fn the_scale_of_a_year_is_twelve_times_the_one_of_a_month() {
+    for year in [2025, 2026] {
+        let month = irg_scale(Day::new(year, 6, 30).unwrap()).unwrap().brackets;
+        let brackets = rates(year).unwrap().irg.brackets;
+        assert_eq!(brackets.len(), month.len());
+        for (bracket, of_month) in brackets.iter().zip(month) {
+            assert_eq!(
+                bracket.above.centimes(),
+                12 * of_month.above.centimes(),
+                "{year}"
+            );
+            assert_eq!(bracket.percent, of_month.percent, "{year}");
+        }
+    }
+}
+
+#[test]
+fn a_prorata_forgives_the_noise_of_a_division() {
+    let paid = Dinar::from_dinars(100).unwrap();
+    for whole in [61, 100] {
+        for noise in [Decimal::new(1, 20), Decimal::new(-1, 20)] {
+            let deducted = prorata(paid, Decimal::from(whole) + noise);
+            assert_eq!(deducted, Ok(Dinar::from_dinars(whole).unwrap()), "{whole}");
+        }
+    }
+}
+
+#[test]
 fn a_day_is_one_of_the_calendar() {
     for (year, month, day) in [
         (2026, 2, 29),
@@ -145,6 +180,38 @@ fn a_day_is_one_of_the_calendar() {
 
 proptest! {
     #![proptest_config(ProptestConfig { failure_persistence: None, ..ProptestConfig::default() })]
+
+    /// An invoice and its credit note leave no VAT.
+    #[test]
+    fn a_credit_note_cancels_its_invoice(base in 0_i64..=1_000_000_000_000, rate in 0_u32..=30, percent in 0_u32..=1000) {
+        let (invoice, rate) = (Dinar::from_centimes(base).unwrap(), Decimal::from(rate));
+        let paid = vat(invoice, rate).unwrap();
+        let back = vat(invoice.negate(), rate).unwrap();
+        prop_assert_eq!(paid, back.negate());
+        let percent = Decimal::new(percent.into(), 1);
+        prop_assert_eq!(prorata(paid, percent).unwrap(), prorata(back, percent).unwrap().negate());
+    }
+
+    /// The bands of the stamp duty jump up, never down, and the brackets of the tax neither.
+    #[test]
+    fn more_never_pays_less(amount in 0_i64..=100_000_000_000, more in 0_i64..=100_000_000) {
+        let low = Dinar::from_centimes(amount).unwrap();
+        let high = Dinar::from_centimes(amount + more).unwrap();
+        prop_assert!(stamp_duty(low, 2026).unwrap() <= stamp_duty(high, 2026).unwrap());
+        prop_assert!(annual_irg(low, false, 2026).unwrap() <= annual_irg(high, false, 2026).unwrap());
+    }
+
+    /// The instalments are whole dinars and never ask for more than nine tenths of the tax.
+    #[test]
+    fn instalments_stay_under_the_tax(reference in 0_i64..=1_000_000_000_000) {
+        let due = ibs_instalments(Dinar::from_centimes(reference).unwrap(), 2026).unwrap();
+        for instalment in due {
+            let exact = i128::from(reference) * 30;
+            let given = i128::from(instalment.amount.centimes()) * 100;
+            prop_assert_eq!(instalment.amount.centimes() % 100, 0);
+            prop_assert!(given <= exact && exact < given + 100 * 100);
+        }
+    }
 
     /// Pay that is given then taken back leaves no tax.
     #[test]

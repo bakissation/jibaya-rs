@@ -7,8 +7,8 @@
 
 mod arrears;
 mod contributions;
-mod irg;
-mod law;
+pub(crate) mod irg;
+pub(crate) mod law;
 mod minimum_wage;
 mod scales;
 mod training;
