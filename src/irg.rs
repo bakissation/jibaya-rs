@@ -75,6 +75,9 @@ pub fn rental_irg(gross_rent: Dinar, usage: RentalUse, year: i16) -> Result<Dina
 
 /// The tax withheld on dividends, which settles the income tax on them (CIDTA 104 II-4 a).
 ///
+/// The 10 % of 2026 are for an individual whose tax home is in Algeria. The others stay at 15 % (CIDTA 104 III, DGI
+/// circular 08 of 4 March 2026), which this function does not give.
+///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for an amount under 0, [`JibayaError::UnknownYear`] when the codes of the year were
 /// not read.
@@ -124,7 +127,8 @@ pub fn real_estate_gain_irg(gain: Dinar, main_home: bool, year: i16) -> Result<D
         .map_err(|_| JibayaError::InvalidInput("gain"))
 }
 
-/// The tax on the gain of a sale of shares, lower when the seller puts the gain back (CIDTA 104 II-5).
+/// The tax on the gain of a sale of shares, lower when the seller puts the gain back (CIDTA 104 II-5). An individual
+/// whose tax home is abroad pays 20 % (CIDTA 104 III), which this function does not give.
 ///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for a gain under 0, [`JibayaError::UnknownYear`] when the codes of the year were not

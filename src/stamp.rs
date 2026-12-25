@@ -7,7 +7,8 @@ use crate::{JibayaError, rates};
 /// The stamp duty on a sum received in cash, tax included (Code du Timbre 100-I): so much for each 100 DA or part of
 /// it, 5 DA at least, nothing up to 300 DA.
 ///
-/// The rate is the one of the whole sum, not of each part of it: 30,000 DA pay 300 and 30,000.01 pay 451.50.
+/// The rate is the one of the whole sum: the duty "n'est pas soumis à une progressivité par tranche" (DGI circular 14 of
+/// 5 March 2025). So 35,000 DA pay 525 and 350,000 pay 7,000.
 ///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for a sum under 0, [`JibayaError::UnknownYear`] when the codes of the year were not

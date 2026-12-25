@@ -7,8 +7,10 @@ use crate::{JibayaError, rates};
 /// The penalty on a tax paid late (CIDTA 402-2, CTCA 140): 10 %, then 3 % for each month "ou fraction de mois", 25 % at
 /// most.
 ///
-/// `months` are those begun since the 3 % runs: from the first day of the month after the due date (CIDTA 402-2), of the
-/// second month after it for the VAT (CTCA 140). It is 0 before that day.
+/// `months` are those begun since the 3 % runs, 0 before that day: the first of the month after the due date (CIDTA
+/// 402-2) or, for the VAT, once the first of the second month is over (CTCA 140). So a VAT due on 20 January and paid on
+/// 1 March owes 10 %, and 13 % from 2 March. For a tax by roll the 3 % runs after 30 days, and for the single tax on
+/// turnover after a month (CIDTA 402-1).
 ///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for a tax under 0, [`JibayaError::UnknownYear`] when the codes of the year were not
