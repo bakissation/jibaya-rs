@@ -113,6 +113,7 @@ Readings to know:
 - The instalment of the IBS in March is on the tax of the year before the last closed one (article 356-3 of the tax code): `ibs_instalments` takes the tax you give it.
 - The credit note of an invoice whose VAT may not be deducted gives no VAT back. The code does not say it.
 - The dividends taxed at 10 % in 2026 are those of an individual whose tax home is in Algeria. The 15 % of the others are not covered.
+- The withholding on companies has four rates here. Not covered: sea transport 10 %, products of shares of a company without an establishment in Algeria 15 %, its gains on shares 20 %, and profits given out that already paid the IBS or are exempt 5 % (articles 150-2 and 150-3).
 - The tax withheld on the interest of a company is to the centime: article 155 sends to articles 123 and 124, and not to article 126, which rounds.
 - A prorata that is a whole percentage stays as it is. Only the others go up to the unit. It is taken to 12 decimals first, as the npm package does, against the noise of a division.
 - The base of the CASNOS follows the reference wage of 18,000 DA a month, not the minimum wage in force, for what is due on 1 January 2025 and 2026. Décret exécutif 26-257 (JO 53 of 23 July 2026) takes the minimum wage for what is due after it, which `casnos` does not give.
