@@ -86,6 +86,9 @@ pub fn ibs_due(result: Dinar, activity: IbsActivity, year: i16) -> Result<Dinar,
 
 /// The tax withheld at source on income of a company (CIDTA 150-2).
 ///
+/// To the centime, interest too: its article (155) sends to articles 123 and 124, and not to article 126, which rounds the
+/// one of [`interest_irg`](crate::interest_irg).
+///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for an amount under 0, [`JibayaError::UnknownYear`] when the codes of the year were
 /// not read.

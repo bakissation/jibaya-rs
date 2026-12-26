@@ -1,5 +1,5 @@
 use dinar::{Dinar, Rounding};
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, RoundingStrategy};
 
 use crate::amount::{not_negative, share};
 use crate::salary::irg::bracket_tax;
@@ -89,25 +89,45 @@ pub fn dividend_irg(amount: Dinar, year: i16) -> Result<Dinar, JibayaError> {
 /// The tax withheld on interest (CIDTA 104 II-4 b). On a savings account it is 1 % up to 50,000 DA of interest and 10 %
 /// on the rest.
 ///
+/// To the nearest 10 DA and 10 DA at least (CIDTA 126), so that a payment under 10 DA is taxed more than it is worth.
+/// Without interest nothing is due.
+///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for an amount under 0, [`JibayaError::UnknownYear`] when the codes of the year were
 /// not read.
 pub fn interest_irg(amount: Dinar, kind: InterestKind, year: i16) -> Result<Dinar, JibayaError> {
     not_negative(amount, "amount")?;
     let irg = &rates(year)?.irg;
-    match kind {
-        InterestKind::Claim => share(amount, irg.interest, "amount"),
-        InterestKind::AnonymousSecurities => share(amount, irg.anonymous_securities, "amount"),
+    if amount == Dinar::ZERO {
+        return Ok(amount);
+    }
+    let of = |part: Dinar, percent: Decimal| {
+        Decimal::new(part.centimes(), 2) * percent / Decimal::ONE_HUNDRED
+    };
+    let tax = match kind {
+        InterestKind::Claim => of(amount, irg.interest),
+        InterestKind::AnonymousSecurities => of(amount, irg.anonymous_securities),
         InterestKind::Savings => {
             let low = amount.min(irg.savings_limit);
             let high = amount
                 .subtract(low)
                 .map_err(|_| JibayaError::InvalidInput("amount"))?;
-            share(low, irg.savings_low, "amount")?
-                .add(share(high, irg.savings_high, "amount")?)
-                .map_err(|_| JibayaError::InvalidInput("amount"))
+            of(low, irg.savings_low) + of(high, irg.savings_high)
         }
-    }
+    };
+    to_ten_dinars(tax)
+}
+
+/// CIDTA 126: "arrondi à la dizaine de dinars la plus voisine, les fractions inférieures à 5 DA étant négligées", and "le
+/// minimum de perception est fixé à 10 DA".
+fn to_ten_dinars(tax: Decimal) -> Result<Dinar, JibayaError> {
+    let tens = (tax / Decimal::TEN)
+        .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
+        .max(Decimal::ONE);
+    i64::try_from(tens * Decimal::TEN)
+        .ok()
+        .and_then(|dinars| Dinar::from_dinars(dinars).ok())
+        .ok_or(JibayaError::InvalidInput("amount"))
 }
 
 /// The tax on the gain of a sale of real estate, halved for the only property of the seller when it is the main home

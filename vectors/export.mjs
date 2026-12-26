@@ -597,6 +597,7 @@ const files = {
       [{ amount: 100000_00, kind: 'foreign-services' }, 30000_00],
       [{ amount: 0, kind: 'management' }, 0],
       [{ amount: 5, kind: 'interest' }, 1], // half a centime
+      [{ amount: 1234_00, kind: 'interest' }, 123_40], // 155 sends to 123 and 124, and not to 126
       [{ amount: -1, kind: 'interest' }, INVALID_INPUT],
     ]),
     ...yearly('ibsInstallments', 'instalments', 'CIDTA 356-2, 356-3: "arrondi au dinar inférieur"', [
@@ -749,14 +750,27 @@ const files = {
       [{ amount: 5 }, 1], // 0.5 centime, or 0.75
       [{ amount: -1 }, INVALID_INPUT],
     ]),
-    ...yearly('computeInterestTax', 'tax', 'CIDTA 104 II-4 b', [
+    // 126: "arrondi à la dizaine de dinars la plus voisine", a half up, and "le minimum de perception est fixé à 10 DA".
+    ...yearly('computeInterestTax', 'tax', 'CIDTA 104 II-4 b, 126', [
       [{ amount: 100000_00, kind: 'claim' }, 10000_00],
+      [{ amount: 1234_00, kind: 'claim' }, 120_00], // 123.40
+      [{ amount: 1249_99, kind: 'claim' }, 120_00], // 124.999
+      [{ amount: 1250_00, kind: 'claim' }, 130_00], // 125
+      [{ amount: 149_99, kind: 'claim' }, 10_00], // 14.999, and 15 when it goes to the centime first
+      [{ amount: 150_00, kind: 'claim' }, 20_00],
+      [{ amount: 49_99, kind: 'claim' }, 10_00], // 4.999
+      [{ amount: 1, kind: 'claim' }, 10_00],
+      [{ amount: 0, kind: 'claim' }, 0],
+      [{ amount: 9007199254740991, kind: 'claim' }, 900719925474000], // 9 007 199 254 740.991 dinars
       [{ amount: 100000_00, kind: 'anonymous-securities' }, 50000_00],
+      [{ amount: 29_99, kind: 'anonymous-securities' }, 10_00], // 14.995
+      [{ amount: 30_00, kind: 'anonymous-securities' }, 20_00],
       [{ amount: 100000_00, kind: 'savings' }, 5500_00], // 500 + 5 000
-      [{ amount: 49999_99, kind: 'savings' }, 500_00],
+      [{ amount: 49499_99, kind: 'savings' }, 490_00], // 494.9999
+      [{ amount: 49500_00, kind: 'savings' }, 500_00],
       [{ amount: 50000_00, kind: 'savings' }, 500_00],
-      [{ amount: 50000_01, kind: 'savings' }, 500_00],
-      [{ amount: 50000_05, kind: 'savings' }, 500_01], // half a centime more
+      [{ amount: 50049_99, kind: 'savings' }, 500_00], // 504.999
+      [{ amount: 50050_00, kind: 'savings' }, 510_00],
       [{ amount: 0, kind: 'savings' }, 0],
       [{ amount: -1, kind: 'claim' }, INVALID_INPUT],
     ]),

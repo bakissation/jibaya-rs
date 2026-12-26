@@ -7,7 +7,7 @@ the minimum wage (**SNMG**).
 
 - **By date**: every figure has its article, and the year or the days it is in force. A year or a day that no text read covers is an error: there is no default and never the nearest figure.
 - **Exact**: decimals and whole centimes, no floating point. For a salary, bases are cut and taxes rounded as article 324 of the tax code says. An amount is taken to 15 decimals first, so that the noise of a division (30,009.999...96) does not lower a base by 10 DA.
-- **To the centime** elsewhere, but for the instalments of the IBS, which their article cuts to the dinar. Rounding a return as article 324 says is left to the caller.
+- **To the centime** elsewhere, but for the instalments of the IBS, which their article cuts to the dinar, and the tax withheld on interest, to the nearest 10 DA and 10 DA at least (article 126). Rounding a return as article 324 says is left to the caller.
 - **Not the payment**: a tax collected is rounded to the dinar when it is paid (LF 2016 art. 36), which the crate does not do.
 - **Explained**: the tax on a salary comes with its parts: cut base, brackets, abatement, relief, reduction.
 - **Shared vectors**: the test cases give the law beside each figure, and the npm package [`@bakissation/jibaya`](https://www.npmjs.com/package/@bakissation/jibaya) runs the same files.
@@ -113,6 +113,7 @@ Readings to know:
 - The instalment of the IBS in March is on the tax of the year before the last closed one (article 356-3 of the tax code): `ibs_instalments` takes the tax you give it.
 - The credit note of an invoice whose VAT may not be deducted gives no VAT back. The code does not say it.
 - The dividends taxed at 10 % in 2026 are those of an individual whose tax home is in Algeria. The 15 % of the others are not covered.
+- The tax withheld on the interest of a company is to the centime: article 155 sends to articles 123 and 124, and not to article 126, which rounds.
 - A prorata that is a whole percentage stays as it is. Only the others go up to the unit.
 - The base of the CASNOS follows the reference wage of 18,000 DA a month, not the minimum wage in force, for what is due on 1 January 2025 and 2026. Décret exécutif 26-257 (JO 53 of 23 July 2026) takes the minimum wage for what is due after it, which `casnos` does not give.
 - The exemption under 20,000 DA for disabled workers and retirees is given from 1 January 2008. Its text, LFC 2008 art. 3, gives no day of effect and came out in July 2008.
