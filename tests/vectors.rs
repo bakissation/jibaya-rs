@@ -244,8 +244,10 @@ fn answer(function: &str, args: &Value) -> Result<Value, JibayaError> {
             tax(ibs_withholding(amount("amount"), kind, year())?)
         }
         "ibsInstallments" => {
-            let due = ibs_instalments(amount("reference"), year())?
-                .map(|due| json!([due.month, due.day, due.amount.centimes()]));
+            let due: Vec<Value> = ibs_instalments(amount("reference"), year())?
+                .iter()
+                .map(|due| json!([due.month, due.day, due.amount.centimes()]))
+                .collect();
             json!({ "instalments": due })
         }
         "computeIFU" => tax(ifu(
@@ -338,10 +340,12 @@ fn figures(of: &str, year: i16) -> Result<Value, JibayaError> {
             "cashLimit": found.vat.cash_limit.centimes(),
         }),
         "stamp" => {
-            let bands = found
+            let bands: Vec<Value> = found
                 .stamp
                 .bands
-                .map(|band| json!([band.above.centimes(), band.per_hundred.centimes()]));
+                .iter()
+                .map(|band| json!([band.above.centimes(), band.per_hundred.centimes()]))
+                .collect();
             json!({ "bands": bands, "least": found.stamp.least.centimes() })
         }
         "ibs" => json!({
@@ -366,10 +370,12 @@ fn figures(of: &str, year: i16) -> Result<Value, JibayaError> {
             "leastAutoEntrepreneur": found.ifu.least_auto_entrepreneur.centimes(),
         }),
         "penalties" => {
-            let insufficiency = found
+            let insufficiency: Vec<Value> = found
                 .penalties
                 .insufficiency
-                .map(|band| json!([band.above.centimes(), text(band.percent)]));
+                .iter()
+                .map(|band| json!([band.above.centimes(), text(band.percent)]))
+                .collect();
             json!({
                 "latePayment": text(found.penalties.late_payment),
                 "lateMonth": text(found.penalties.late_month),

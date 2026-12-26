@@ -98,7 +98,7 @@ pub struct IbsRates {
     /// Each instalment, on the tax of the last closed year (CIDTA 356-3).
     pub instalment: Decimal,
     /// The last month and day of each instalment (CIDTA 356-2).
-    pub instalments_due: [(u8, u8); 3],
+    pub instalments_due: &'static [(u8, u8)],
 }
 
 /// The single tax on turnover (IFU) of a year.
@@ -134,7 +134,7 @@ pub struct VatRates {
 #[non_exhaustive]
 pub struct StampRates {
     /// The bands, from the lowest. Up to the first one there is no duty.
-    pub bands: [StampBand; 3],
+    pub bands: &'static [StampBand],
     /// The least that is due when there is a duty.
     pub least: Dinar,
 }
@@ -162,7 +162,7 @@ pub struct PenaltyRates {
     /// Late return and late payment together, both made within the month.
     pub late_return_and_payment: Decimal,
     /// The rates on a tax evaded, from the lowest (CIDTA 193-1, CTCA 116-I).
-    pub insufficiency: [InsufficiencyBand; 3],
+    pub insufficiency: &'static [InsufficiencyBand],
 }
 
 /// The rate on the whole of a tax evaded that is over an amount, up to the next band.
@@ -236,7 +236,7 @@ const fn year(year: i16, dividend: u32) -> RateSet {
             management: decimal(20, 0),
             foreign_services: decimal(30, 0),
             instalment: decimal(30, 0),
-            instalments_due: [(3, 20), (6, 20), (11, 20)],
+            instalments_due: &[(3, 20), (6, 20), (11, 20)],
         },
         ifu: IfuRates {
             goods: decimal(5, 0),
@@ -251,11 +251,7 @@ const fn year(year: i16, dividend: u32) -> RateSet {
             cash_limit: da(1_000_000),
         },
         stamp: StampRates {
-            bands: [
-                stamp_band(300, 1_00),
-                stamp_band(30_000, 1_50),
-                stamp_band(100_000, 2_00),
-            ],
+            bands: STAMP_BANDS,
             least: da(5),
         },
         penalties: PenaltyRates {
@@ -263,11 +259,7 @@ const fn year(year: i16, dividend: u32) -> RateSet {
             late_month: decimal(3, 0),
             late_most: decimal(25, 0),
             late_return_and_payment: decimal(15, 0),
-            insufficiency: [
-                insufficiency(0, 10),
-                insufficiency(50_000, 15),
-                insufficiency(200_000, 25),
-            ],
+            insufficiency: INSUFFICIENCY,
         },
         casnos: CasnosRates {
             percent: decimal(15, 0),
@@ -283,6 +275,16 @@ const BRACKETS: &[Bracket] = &[
     bracket(960_000, 30),
     bracket(1_920_000, 33),
     bracket(3_840_000, 35),
+];
+const STAMP_BANDS: &[StampBand] = &[
+    stamp_band(300, 1_00),
+    stamp_band(30_000, 1_50),
+    stamp_band(100_000, 2_00),
+];
+const INSUFFICIENCY: &[InsufficiencyBand] = &[
+    insufficiency(0, 10),
+    insufficiency(50_000, 15),
+    insufficiency(200_000, 25),
 ];
 
 const fn bracket(above: i64, percent: u32) -> Bracket {

@@ -42,7 +42,7 @@ pub fn late_return_and_payment_penalty(tax: Dinar, year: i16) -> Result<Dinar, J
 /// read.
 pub fn insufficiency_penalty(evaded: Dinar, year: i16) -> Result<Dinar, JibayaError> {
     not_negative(evaded, "evaded")?;
-    let bands = &rates(year)?.penalties.insufficiency;
+    let bands = rates(year)?.penalties.insufficiency;
     let band = bands.iter().rfind(|band| evaded > band.above);
     band.map_or(Ok(Dinar::ZERO), |band| {
         share(evaded, band.percent, "evaded")

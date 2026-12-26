@@ -37,6 +37,7 @@ pub enum IbsWithholding {
 
 /// An instalment of the tax and the last day to pay it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub struct Instalment {
     /// The month, from 1.
     pub month: u8,
@@ -104,7 +105,7 @@ pub fn ibs_withholding(
     share(amount, percent, "amount")
 }
 
-/// The three instalments paid during a year, each 30 % of `reference`, "arrondi au dinar inférieur" (CIDTA 356-2 and
+/// The instalments paid during a year, three in the order of their days, each 30 % of `reference`, "arrondi au dinar inférieur" (CIDTA 356-2 and
 /// 356-3).
 ///
 /// The caller chooses the year of that tax. It is the last closed one, but an instalment that falls between the closing
@@ -115,7 +116,7 @@ pub fn ibs_withholding(
 /// # Errors
 /// [`JibayaError::InvalidInput`] for a tax under 0, [`JibayaError::UnknownYear`] when the codes of the year were not
 /// read.
-pub fn ibs_instalments(reference: Dinar, year: i16) -> Result<[Instalment; 3], JibayaError> {
+pub fn ibs_instalments(reference: Dinar, year: i16) -> Result<Vec<Instalment>, JibayaError> {
     not_negative(reference, "reference")?;
     let ibs = &rates(year)?.ibs;
     let amount = reference
@@ -124,5 +125,7 @@ pub fn ibs_instalments(reference: Dinar, year: i16) -> Result<[Instalment; 3], J
         .map_err(|_| JibayaError::InvalidInput("reference"))?;
     Ok(ibs
         .instalments_due
-        .map(|(month, day)| Instalment { month, day, amount }))
+        .iter()
+        .map(|&(month, day)| Instalment { month, day, amount })
+        .collect())
 }

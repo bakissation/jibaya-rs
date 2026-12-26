@@ -70,11 +70,11 @@ fn main() -> Result<(), JibayaError> {
     // A profit of 1,000,000 DA in trade, then what is paid in advance on it the year after, in June.
     let due = ibs_due(da(1_000_000), IbsActivity::Other, 2025)?;
     assert_eq!(due, da(260_000));
-    let [_, june, _] = ibs_instalments(due, 2026)?;
+    let june = ibs_instalments(due, 2026)?[1];
     assert_eq!((june.day, june.month, june.amount), (20, 6, da(78_000)));
 
     // March comes before the return of 2025 and takes the tax of 2024, here 100,000 DA. June adds the 48,000 missing.
-    let [march, ..] = ibs_instalments(da(100_000), 2026)?;
+    let march = ibs_instalments(da(100_000), 2026)?[0];
     assert_eq!((march.day, march.month, march.amount), (20, 3, da(30_000)));
 
     assert_eq!(rates(2027), Err(JibayaError::UnknownYear(2027)));
