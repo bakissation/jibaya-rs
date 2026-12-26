@@ -19,12 +19,12 @@ pub fn vat(base: Dinar, rate: Decimal) -> Result<Dinar, JibayaError> {
 /// The part of a VAT paid that may be deducted by who does not tax all its sales. The percentage goes up to the unit
 /// first: "arrondi à l'unité immédiatement supérieure" (CTCA 39), so 61.2 deducts 62 % and 61 stays 61 %.
 ///
-/// It is taken to 15 decimals before that: the noise of a division would add a unit to a whole percentage.
+/// It is taken to 12 decimals before that: the noise of a division would add a unit to a whole percentage.
 ///
 /// # Errors
 /// [`JibayaError::InvalidInput`] for a percentage that is not between 0 and 100.
 pub fn prorata(vat: Dinar, percent: Decimal) -> Result<Dinar, JibayaError> {
-    let percent = percent.round_dp_with_strategy(15, RoundingStrategy::MidpointAwayFromZero);
+    let percent = percent.round_dp_with_strategy(12, RoundingStrategy::MidpointAwayFromZero);
     if percent < Decimal::ZERO || percent > Decimal::ONE_HUNDRED {
         return Err(JibayaError::InvalidInput("percent"));
     }

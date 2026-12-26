@@ -114,7 +114,7 @@ Readings to know:
 - The credit note of an invoice whose VAT may not be deducted gives no VAT back. The code does not say it.
 - The dividends taxed at 10 % in 2026 are those of an individual whose tax home is in Algeria. The 15 % of the others are not covered.
 - The tax withheld on the interest of a company is to the centime: article 155 sends to articles 123 and 124, and not to article 126, which rounds.
-- A prorata that is a whole percentage stays as it is. Only the others go up to the unit.
+- A prorata that is a whole percentage stays as it is. Only the others go up to the unit. It is taken to 12 decimals first, as the npm package does, against the noise of a division.
 - The base of the CASNOS follows the reference wage of 18,000 DA a month, not the minimum wage in force, for what is due on 1 January 2025 and 2026. Décret exécutif 26-257 (JO 53 of 23 July 2026) takes the minimum wage for what is due after it, which `casnos` does not give.
 - The exemption under 20,000 DA for disabled workers and retirees is given from 1 January 2008. Its text, LFC 2008 art. 3, gives no day of effect and came out in July 2008.
 - A period of arrears under 15 days counts as null (article 128-3 c of the tax code), but `arrears_months` counts one month at least, because `arrears_irg` divides by them.
