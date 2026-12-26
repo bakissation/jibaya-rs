@@ -5,7 +5,11 @@ use super::law::{LawRef, Validity, decimal, in_force};
 use crate::{Day, JibayaError};
 
 /// A branch of social security.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Branch {
     /// Sickness, maternity, disability, death.
     SocialInsurance,
@@ -37,8 +41,8 @@ pub struct CnasBranch {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct CnasRates {
-    /// The five branches.
-    pub branches: [CnasBranch; 5],
+    /// The branches, five today.
+    pub branches: &'static [CnasBranch],
     /// The share of the fund for social works that goes to the housing fund (FNPOS), outside the branches.
     pub housing_fund: Decimal,
     /// The days they are in force.
@@ -49,6 +53,7 @@ pub struct CnasRates {
 
 /// The contributions on a base, each rounded on its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct CnasShares {
     /// Withheld from the employee.
     pub employee: Dinar,
@@ -62,6 +67,7 @@ pub struct CnasShares {
 
 /// The contributions of the building trades (CACOBATPH) on a base, each rounded on its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct BuildingShares {
     /// Paid leave, paid by the employer.
     pub leave: Dinar,
@@ -130,7 +136,7 @@ const fn branch(branch: Branch, employer: u32, employee: u32, social_fund: u32) 
 
 // The decree gives no day of effect and was published on 16/09/2015: the first whole month after it.
 static CNAS: [CnasRates; 1] = [CnasRates {
-    branches: [
+    branches: &[
         branch(Branch::SocialInsurance, 11_50, 1_50, 0),
         branch(Branch::WorkAccidents, 1_25, 0, 0),
         branch(Branch::Pension, 11_00, 6_75, 50),

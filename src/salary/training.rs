@@ -21,6 +21,7 @@ pub struct HalfYear {
 
 /// The two training taxes. A return is due even when both are 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct TrainingTaxes {
     /// The tax for vocational training.
     pub training: Dinar,

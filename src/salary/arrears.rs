@@ -13,6 +13,7 @@ const LEAST_DAYS: u32 = 15;
 
 /// The tax on arrears, and the two taxes it is the difference of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ArrearsIrg {
     /// The arrears of one month.
     pub per_month: Decimal,

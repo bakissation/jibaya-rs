@@ -19,6 +19,7 @@ pub struct IrgCase {
 
 /// The tax of a full month, and the parts it is made of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MonthlyIrg {
     /// The base cut down to 10 DA, or to 1 DA when it is under 10 DA (CIDTA 324-1).
     pub cut_base: Dinar,
@@ -116,7 +117,11 @@ pub fn non_monthly_irg(taxable: Decimal, on: Day) -> Result<Dinar, JibayaError> 
 }
 
 /// Occasional intellectual work (CIDTA 67-5).
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum OccasionalWork {
     /// Teaching, research, supervision or assistance, paid by the hour: 10 %.
     TeachingResearchOrAssistance,

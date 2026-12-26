@@ -5,6 +5,9 @@ use super::law::{LawRef, Validity, da, decimal, in_force};
 use crate::{Day, JibayaError};
 
 /// Which monthly scale of the income tax.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ScaleId {
@@ -77,7 +80,11 @@ pub struct Abatement {
 }
 
 /// Whether the abatement depends on the family.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Abatements {
     /// The same for everybody.
     Same(Abatement),
@@ -107,7 +114,11 @@ pub struct Relief {
 }
 
 /// What a relief does to the tax.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ReliefRule {
     /// Nothing is due.
     Exempt,
@@ -128,7 +139,11 @@ pub enum ReliefRule {
 }
 
 /// The situation of the person in the eyes of the tax.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum IrgStatus {
     /// Everybody else.
     Ordinary,
@@ -155,7 +170,11 @@ pub struct SouthernReduction {
 }
 
 /// A wilaya of the reduction.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum SouthernWilaya {
     /// Illizi.
     Illizi,
@@ -178,7 +197,11 @@ pub enum SouthernWilaya {
 }
 
 /// A sector without the reduction.
+///
+/// A law may add one: the catch-all arm of a `match` must be an error, never a default amount. Pay worked out for a new
+/// case as if it were an old one would go unseen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum ExcludedSector {
     /// Hydrocarbons. Distributing and selling petroleum and gas products keeps the reduction.
     Hydrocarbons,

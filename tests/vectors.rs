@@ -452,6 +452,7 @@ fn scale(found: &IrgScale) -> Value {
             Abatements::ByFamily { single, married } => {
                 json!({ "single": abatement(single), "married": abatement(married) })
             }
+            abatements => panic!("unknown abatements {abatements:?}"),
         },
         "reliefs": found.reliefs.iter().map(relief).collect::<Vec<_>>(),
     });
@@ -466,6 +467,7 @@ fn relief(relief: &Relief) -> Value {
             IrgStatus::Ordinary => "ordinary",
             IrgStatus::DisabledWorker => "disabled-worker",
             IrgStatus::GeneralSchemeRetiree => "general-scheme-retiree",
+            status => panic!("unknown status {status:?}"),
         })
         .collect();
     let (name, rule) = match &relief.rule {
@@ -478,6 +480,7 @@ fn relief(relief: &Relief) -> Value {
             "linear",
             json!({ "times": [times.0, times.1], "less": [less.0, less.1] }),
         ),
+        rule => panic!("unknown rule {rule:?}"),
     };
     json!({
         "statuses": statuses,
@@ -534,6 +537,7 @@ fn branch(branch: Branch) -> &'static str {
         Branch::Pension => "pension",
         Branch::Unemployment => "unemployment",
         Branch::EarlyRetirement => "early-retirement",
+        branch => panic!("unknown branch {branch:?}"),
     }
 }
 
@@ -545,6 +549,7 @@ fn sector(sector: &ExcludedSector) -> &'static str {
     match sector {
         ExcludedSector::Hydrocarbons => "hydrocarbons",
         ExcludedSector::Mines => "mines",
+        sector => panic!("unknown sector {sector:?}"),
     }
 }
 
