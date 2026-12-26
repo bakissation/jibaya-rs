@@ -17,14 +17,18 @@ It is not legal advice: check the figures against the texts before you rely on t
 ## Quick setup
 
 ```sh
-cargo add jibaya dinar rust_decimal
+cargo add jibaya
 ```
 
+The amounts are `Dinar` of [`dinar`](https://crates.io/crates/dinar) 0.2 and the decimals are `Decimal` of
+[`rust_decimal`](https://crates.io/crates/rust_decimal) 1. Take both from here, as `jibaya::dinar` and
+`jibaya::rust_decimal`: another version of `dinar` is another type.
+
 ```rust
-use dinar::Dinar;
-use jibaya::{Day, JibayaError};
+use jibaya::dinar::Dinar;
+use jibaya::rust_decimal::Decimal;
 use jibaya::salary::{IrgCase, IrgStatus, cnas, irg_scale, monthly_irg, southern_reduction};
-use rust_decimal::Decimal;
+use jibaya::{Day, JibayaError};
 
 fn main() -> Result<(), JibayaError> {
     let on = Day::new(2026, 6, 30).expect("a day");
@@ -50,7 +54,7 @@ fn main() -> Result<(), JibayaError> {
 A business, by year:
 
 ```rust
-use dinar::Dinar;
+use jibaya::dinar::Dinar;
 use jibaya::{Cash, IbsActivity, JibayaError, ibs_due, ibs_instalments, may_deduct_vat, rates, stamp_duty, vat};
 
 fn main() -> Result<(), JibayaError> {

@@ -15,6 +15,8 @@ mod vat;
 
 pub use casnos::casnos;
 pub use day::Day;
+/// The money type of the amounts here.
+pub use dinar;
 pub use error::JibayaError;
 pub use ibs::{
     IbsActivity, IbsWithholding, Instalment, ibs, ibs_due, ibs_instalments, ibs_withholding,
@@ -29,5 +31,7 @@ pub use rates::{
     CasnosRates, IbsRates, IfuRates, InsufficiencyBand, IrgRates, PenaltyRates, RateSet, StampBand,
     StampRates, VatRates, rates,
 };
+/// The decimals of the rates and of the bases here.
+pub use rust_decimal;
 pub use stamp::stamp_duty;
 pub use vat::{Cash, may_deduct_vat, prorata, vat};
