@@ -4,11 +4,14 @@
 //! see [`JibayaError::UnknownDay`](crate::JibayaError::UnknownDay).
 //!
 //! A caller reads the rows and never builds one. Each names its article, and so does each relief.
+//!
+//! The next law may add a case to an enum or a part to a result: both are `#[non_exhaustive]`. A case that a caller does
+//! not know must be an error there, never an amount.
 
 mod arrears;
 mod contributions;
-mod irg;
-mod law;
+pub(crate) mod irg;
+pub(crate) mod law;
 mod minimum_wage;
 mod scales;
 mod training;

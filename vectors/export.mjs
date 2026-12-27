@@ -9,6 +9,7 @@ const DISABLED = 'disabled-worker';
 const RETIREE = 'general-scheme-retiree';
 const UNKNOWN_DAY = { error: 'UNKNOWN_DAY' };
 const INVALID_INPUT = { error: 'INVALID_INPUT' };
+const UNKNOWN_YEAR = { error: 'UNKNOWN_YEAR' };
 
 const LAW = {
   From2003: 'LF 2003 art. 14',
@@ -125,6 +126,76 @@ const wage = (day, month, hour, from, to, decree) =>
 const W2012 = [1800000, 10384, '2012-01-01', '2020-05-31', 'Décret présidentiel 11-407'];
 const W2020 = [2000000, 11538, '2020-06-01', '2025-12-31', 'Décret présidentiel 21-137'];
 const W2026 = [2400000, 13846, '2026-01-01', '2026-12-31', 'Décret présidentiel 26-01'];
+
+const CASNOS = 'Décret exécutif 15-289 art. 14; LFC 2020 art. 44; décret exécutif 20-240 art. 2';
+const IRG_FIGURES = {
+  brackets: [[240000_00, '23'], [480000_00, '27'], [960000_00, '30'], [1920000_00, '33'], [3840000_00, '35']],
+  jointFiling: '10',
+  rentLimit: 1800000_00,
+  rentHome: '7',
+  rentBusiness: '15',
+  rentLand: '15',
+  rentFarm: '10',
+  rentOverLimit: '7',
+  dividend: '10',
+  interest: '10',
+  anonymousSecurities: '50',
+  savingsLimit: 50000_00,
+  savingsLow: '1',
+  savingsHigh: '10',
+  realEstateGain: '15',
+  mainHomeReduction: '50',
+  securitiesGain: '15',
+  securitiesGainReinvested: '5',
+};
+
+const YEARS = [2025, 2026];
+/** For a function of a year: `cases` are [arguments, answer, years, law], in every year and by `law` when left out. */
+const yearly = (fn, answer, law, cases) => [
+  ...cases.flatMap(([args, expect, years = YEARS, own = law]) =>
+    years.map((year) => ({
+      fn,
+      args: { ...args, year },
+      expect: expect.error ? expect : { [answer]: expect },
+      law: own,
+    }))),
+  // The first case again, in the years next to those read.
+  ...[2024, 2027].map((year) => ({ fn, args: { ...cases[0][0], year }, expect: UNKNOWN_YEAR, law: 'no text read' })),
+];
+/** The figures of 2026 and of 2025, the same unless given. */
+const figures = (of, law, in2026, in2025 = in2026) => [
+  { fn: 'getRates', args: { of, year: 2025 }, expect: in2025, law },
+  { fn: 'getRates', args: { of, year: 2026 }, expect: in2026, law },
+  ...[2024, 2027].map((year) => ({ fn: 'getRates', args: { of, year }, expect: UNKNOWN_YEAR, law: 'no text read' })),
+];
+const vat = (base, rate, tax) => ({
+  fn: 'computeVAT',
+  args: { base, rate },
+  expect: tax.error ? tax : { tax },
+  law: rate === '9' ? 'CTCA 23' : 'CTCA 21',
+});
+const prorata = (paid, percent, deductible) => ({
+  fn: 'vatDeductibleProrata',
+  args: { vat: paid, percent },
+  expect: deductible.error ? deductible : { deductible },
+  law: 'CTCA 39: "arrondi à l\'unité immédiatement supérieure"',
+});
+const company = (base, activity, due, reinvested) => [
+  { regime: 'IBS', base, activity, ...(reinvested === undefined ? {} : { reinvested }) },
+  due,
+];
+const profit = (amount, activity, tax, reinvested) => [
+  { profit: amount, activity, ...(reinvested === undefined ? {} : { reinvested }) },
+  tax,
+];
+const instalments = (reference, each) => [
+  { reference },
+  each.error ? each : [[3, 20, each], [6, 20, each], [11, 20, each]],
+];
+const small = (base, activity, due) => [{ regime: 'IFU', base, activity }, due];
+const late = (owed, months, penalty) => [{ tax: owed, months, lateReturn: false }, penalty];
+const income = (taxable, due, jointFiling = false) => [{ taxable, jointFiling }, due];
+const rent = (grossRent, use, due) => [{ grossRent, use }, due];
 
 const files = {
   'salary-irg': [
@@ -393,6 +464,336 @@ const files = {
     wage('2026-01-01', ...W2026),
     wage('2026-12-31', ...W2026),
     on('minimumWage', '2027-01-01', UNKNOWN_DAY, 'no text read'),
+  ],
+  vat: [
+    ...figures('vat', 'CTCA 21, 23, 30', { normal: '19', reduced: '9', cashLimit: 1000000_00 }),
+    vat(0, '19', 0),
+    vat(100000_00, '19', 19000_00),
+    vat(100000_00, '9', 9000_00),
+    vat(12345_67, '19', 2345_68),
+    vat(50, '19', 10), // 9.5 centimes
+    vat(50, '9', 5), // 4.5
+    vat(1, '19', 0),
+    vat(100000_00, '0', 0),
+    // A credit note gives its VAT back to the same centime.
+    vat(-100000_00, '19', -19000_00),
+    vat(-50, '19', -10),
+    vat(100000_00, '-19', INVALID_INPUT),
+    vat(9007199254740991, '100', 9007199254740991),
+    vat(100000_00, '100.01', INVALID_INPUT),
+    vat(100000_00, '2026', INVALID_INPUT), // a year given as a rate
+    prorata(0, '61.2', 0),
+    prorata(19000_00, '61', 11590_00),
+    prorata(19000_00, '61.000001', 11780_00),
+    prorata(19000_00, '61.2', 11780_00),
+    prorata(19000_00, '61.999999', 11780_00),
+    prorata(19000_00, '0', 0),
+    prorata(19000_00, '0.000001', 190_00),
+    // Twelve decimals count. What is under them is the noise of a division, 0.07 × 100 for one.
+    prorata(19000_00, '7.000000000000001', 1330_00),
+    prorata(19000_00, '7.0000000000001', 1330_00),
+    prorata(19000_00, '7.000000000001', 1520_00),
+    prorata(19000_00, '6.9999999999999', 1330_00),
+    prorata(19000_00, '100.0000000000001', 19000_00),
+    prorata(19000_00, '-0.0000000000001', 0),
+    prorata(19000_00, '99.01', 19000_00),
+    prorata(19000_00, '100', 19000_00),
+    prorata(-19000_00, '61.2', -11780_00),
+    prorata(25, '61.2', 16), // 15.5
+    prorata(-25, '61.2', -16),
+    prorata(19000_00, '100.01', INVALID_INPUT),
+    prorata(19000_00, '-0.01', INVALID_INPUT),
+    ...yearly('isVATDeductible', 'deductible', 'CTCA 30', [
+      [{ inclTax: 1000000_01, cash: 'no' }, true],
+      [{ inclTax: 1000000_01, cash: 'yes' }, false],
+      [{ inclTax: 1000000_01, cash: 'banked' }, true],
+      [{ inclTax: 1000000_00, cash: 'yes' }, true],
+      [{ inclTax: 999999_99, cash: 'yes' }, true],
+      [{ inclTax: 0, cash: 'yes' }, true],
+    ]),
+    ...yearly('isVATDeductible', 'deductible', 'a reading: CTCA 30 does not speak of credit notes', [
+      [{ inclTax: -1190000_00, cash: 'yes' }, false],
+      [{ inclTax: -1000000_01, cash: 'yes' }, false],
+      [{ inclTax: -1000000_00, cash: 'yes' }, true],
+      [{ inclTax: -1190000_00, cash: 'banked' }, true],
+      [{ inclTax: -1190000_00, cash: 'no' }, true],
+    ]),
+  ],
+  stamp: [
+    ...figures('stamp', 'Timbre 100-I, written by LF 2025 art. 46', {
+      bands: [[300_00, 1_00], [30000_00, 1_50], [100000_00, 2_00]],
+      least: 5_00,
+    }),
+    ...yearly('computeStampDuty', 'duty', 'Timbre 100-I', [
+      [{ cash: 200000_00 }, 4000_00],
+      [{ cash: 0 }, 0],
+      [{ cash: 299_99 }, 0],
+      [{ cash: 300_00 }, 0],
+      [{ cash: 300_01 }, 5_00], // four parts of 100 DA, but 5 DA at least
+      [{ cash: 500_00 }, 5_00],
+      [{ cash: 500_01 }, 6_00],
+      [{ cash: 1000_00 }, 10_00],
+      [{ cash: 1000_01 }, 11_00],
+      [{ cash: 29999_99 }, 300_00],
+      [{ cash: 30000_00 }, 300_00],
+      [{ cash: 30000_01 }, 451_50],
+      [{ cash: 50050_00 }, 751_50],
+      [{ cash: 99999_99 }, 1500_00],
+      [{ cash: 100000_00 }, 1500_00],
+      [{ cash: 100000_01 }, 2002_00],
+      [{ cash: 600000_00 }, 12000_00],
+      [{ cash: -1 }, INVALID_INPUT],
+    ]),
+    // "N'est pas soumis à une progressivité par tranche": the three examples.
+    ...yearly('computeStampDuty', 'duty', 'Timbre 100-I; DGI circular 14 of 5 March 2025, IV', [
+      [{ cash: 25000_00 }, 250_00],
+      [{ cash: 35000_00 }, 525_00],
+      [{ cash: 350000_00 }, 7000_00],
+    ]),
+  ],
+  ibs: [
+    ...figures('ibs', 'CIDTA 142 bis, 150, 356-2, 356-3, 356-9', {
+      production: '19',
+      construction: '23',
+      tourism: '23',
+      other: '26',
+      reinvested: '10',
+      least: 10000_00,
+      interest: '10',
+      anonymousSecurities: '40',
+      management: '20',
+      foreignServices: '30',
+      instalment: '30',
+      instalmentsDue: [[3, 20], [6, 20], [11, 20]],
+    }),
+    ...yearly('computeIBS', 'tax', 'CIDTA 150-1', [
+      profit(1000000_00, 'other', 260000_00),
+      profit(1000000_00, 'production', 190000_00),
+      profit(1000000_00, 'construction', 230000_00),
+      profit(1000000_00, 'tourism', 230000_00),
+      profit(0, 'other', 0),
+      profit(25, 'other', 7), // 6.5 centimes
+      profit(-1, 'other', INVALID_INPUT),
+    ]),
+    ...yearly('computeIBS', 'tax', 'CIDTA 142 bis, 150-1', [
+      profit(1000000_00, 'production', 154000_00, 400000_00), // 40 000 + 114 000
+      profit(1000000_00, 'production', 190000_00, 0),
+      profit(1000000_00, 'production', 100000_00, 999999_99),
+      profit(1000000_00, 'production', 100000_00, 1000000_00),
+      // "Dans la limite du bénéfice imposable déclaré".
+      profit(1000000_00, 'production', 100000_00, 1000000_01),
+      profit(0, 'production', 0, 400000_00),
+      profit(1000000_00, 'production', INVALID_INPUT, -1),
+    ]),
+    ...yearly('corporateTaxDue', 'due', 'CIDTA 356-9', [
+      company(1000000_00, 'other', 260000_00),
+      company(0, 'other', 10000_00),
+      company(-1, 'other', 10000_00),
+      company(-500000_00, 'construction', 10000_00),
+      company(38461_50, 'other', 10000_00), // 9 999.99
+      company(38461_54, 'other', 10000_00),
+      company(38461_56, 'other', 10000_01),
+      company(1000000_00, 'production', 154000_00, 400000_00),
+      company(100000_00, 'production', 10000_00, 100000_00),
+      company(-1, 'production', 10000_00, 400000_00),
+    ]),
+    ...yearly('computeIBSWithholding', 'tax', 'CIDTA 150-2', [
+      [{ amount: 100000_00, kind: 'interest' }, 10000_00],
+      [{ amount: 100000_00, kind: 'anonymous-securities' }, 40000_00],
+      [{ amount: 100000_00, kind: 'management' }, 20000_00],
+      [{ amount: 100000_00, kind: 'foreign-services' }, 30000_00],
+      [{ amount: 0, kind: 'management' }, 0],
+      [{ amount: 5, kind: 'interest' }, 1], // half a centime
+      [{ amount: 1234_00, kind: 'interest' }, 123_40], // 155 sends to 123 and 124, and not to 126
+      [{ amount: -1, kind: 'interest' }, INVALID_INPUT],
+    ]),
+    ...yearly('ibsInstallments', 'instalments', 'CIDTA 356-2, 356-3: "arrondi au dinar inférieur"', [
+      instalments(1000001_00, 300000_00), // 300 000.30
+      instalments(1000000_00, 300000_00),
+      instalments(999999_99, 299999_00),
+      instalments(300000_00, 90000_00),
+      instalments(0, 0),
+      instalments(3_33, 0),
+      instalments(3_34, 1_00),
+      instalments(-1, INVALID_INPUT),
+    ]),
+    // March 2026 on the tax of 2024, then June on the one of 2025.
+    ...yearly('ibsInstallments', 'instalments', 'CIDTA 356-3, the instalment due before the return', [
+      instalments(100000_00, 30000_00),
+      instalments(260000_00, 78000_00),
+    ]),
+  ],
+  ifu: [
+    ...figures('ifu', 'CIDTA 282 sexies, 365 bis', {
+      goods: '5',
+      services: '12',
+      autoEntrepreneur: '0.5',
+      least: 30000_00,
+      leastAutoEntrepreneur: 10000_00,
+    }),
+    ...yearly('computeIFU', 'tax', 'CIDTA 282 sexies', [
+      [{ turnover: 2000000_00, activity: 'goods' }, 100000_00],
+      [{ turnover: 2000000_00, activity: 'services' }, 240000_00],
+      [{ turnover: 2000000_00, activity: 'auto-entrepreneur' }, 10000_00],
+      [{ turnover: 0, activity: 'goods' }, 0],
+      [{ turnover: 10, activity: 'goods' }, 1], // half a centime
+      [{ turnover: -1, activity: 'goods' }, INVALID_INPUT],
+    ]),
+    ...yearly('corporateTaxDue', 'due', 'CIDTA 282 sexies, 365 bis', [
+      small(2000000_00, 'goods', 100000_00),
+      small(0, 'goods', 30000_00),
+      small(599999_99, 'goods', 30000_00),
+      small(600000_00, 'goods', 30000_00),
+      small(600000_20, 'goods', 30000_01),
+      small(250000_00, 'services', 30000_00),
+      small(250000_09, 'services', 30000_01), // 1.08 centime more
+      small(0, 'auto-entrepreneur', 10000_00),
+      small(2000000_00, 'auto-entrepreneur', 10000_00),
+      small(2000002_00, 'auto-entrepreneur', 10000_01),
+      small(-1, 'goods', INVALID_INPUT),
+    ]),
+  ],
+  penalties: [
+    ...figures('penalties', 'CIDTA 193-1, 402-2; CTCA 116-I, 140', {
+      latePayment: '10',
+      lateMonth: '3',
+      lateMost: '25',
+      lateReturnAndPayment: '15',
+      insufficiency: [[0, '10'], [50000_00, '15'], [200000_00, '25']],
+    }),
+    ...yearly('computeLatePaymentPenalty', 'penalty', 'CIDTA 402-2, CTCA 140', [
+      late(100000_00, 1, 13000_00),
+      late(100000_00, 0, 10000_00),
+      late(100000_00, 2, 16000_00),
+      late(100000_00, 4, 22000_00),
+      late(100000_00, 5, 25000_00),
+      late(100000_00, 6, 25000_00),
+      late(100000_00, 1200, 25000_00),
+      late(0, 3, 0),
+      late(5, 0, 1), // half a centime
+      late(-1, 0, INVALID_INPUT),
+      [{ tax: 100000_00, months: 0, lateReturn: true }, 15000_00],
+      [{ tax: 0, months: 0, lateReturn: true }, 0],
+      [{ tax: -1, months: 0, lateReturn: true }, INVALID_INPUT],
+    ]),
+    ...yearly('computeInsufficiencyPenalty', 'penalty', 'CIDTA 193-1, CTCA 116-I', [
+      [{ evaded: 300000_00 }, 75000_00],
+      [{ evaded: 0 }, 0],
+      [{ evaded: 40000_00 }, 4000_00],
+      [{ evaded: 49999_99 }, 5000_00],
+      [{ evaded: 50000_00 }, 5000_00],
+      [{ evaded: 50000_01 }, 7500_00],
+      [{ evaded: 199999_99 }, 30000_00],
+      [{ evaded: 200000_00 }, 30000_00],
+      [{ evaded: 200000_01 }, 50000_00],
+      [{ evaded: -1 }, INVALID_INPUT],
+    ]),
+  ],
+  // 216 000 is twelve times 18 000, and 4 320 000 twenty times as much.
+  casnos: [
+    ...figures('casnos', CASNOS, { percent: '15', leastBase: 216000_00, mostBase: 4320000_00 }),
+    ...yearly('casnos', 'contribution', CASNOS, [
+      [{ annualIncome: 1000000_00 }, 150000_00],
+      [{ annualIncome: 0 }, 32400_00],
+      [{ annualIncome: 215999_99 }, 32400_00],
+      [{ annualIncome: 216000_00 }, 32400_00],
+      [{ annualIncome: 216000_01 }, 32400_00],
+      [{ annualIncome: 216000_04 }, 32400_01], // 0.6 centime more
+      [{ annualIncome: 4319999_90 }, 647999_99], // 1.5 centime less
+      [{ annualIncome: 4320000_00 }, 648000_00],
+      [{ annualIncome: 4320000_01 }, 648000_00],
+      [{ annualIncome: 5000000_00 }, 648000_00],
+      [{ annualIncome: -1 }, INVALID_INPUT],
+    ]),
+  ],
+  irg: [
+    ...figures('irg', 'CIDTA 6-3, 104 I, 104 II-2, 104 II-4, 104 II-5; LF 2026 art. 11', IRG_FIGURES, {
+      ...IRG_FIGURES,
+      dividend: '15',
+    }),
+    ...yearly('computeIRG', 'tax', 'CIDTA 104 I', [
+      income(1500000_00, 346800_00), // 55 200 + 129 600 + 162 000
+      income(0, 0),
+      income(240000_00, 0),
+      income(240000_01, 0),
+      income(240000_03, 1),
+      income(479999_98, 55200_00),
+      income(480000_00, 55200_00),
+      income(480000_02, 55200_01),
+      income(959999_98, 184799_99),
+      income(960000_00, 184800_00),
+      income(960000_02, 184800_01),
+      income(1919999_98, 472799_99),
+      income(1920000_00, 472800_00),
+      income(1920000_02, 472800_01),
+      income(3839999_98, 1106399_99),
+      income(3840000_00, 1106400_00),
+      income(3840000_02, 1106400_01),
+      income(3840000_90, 1106400_32), // 31.5 centimes
+      income(-1, INVALID_INPUT),
+    ]),
+    ...yearly('computeIRG', 'tax', 'CIDTA 6-3, 104 I', [
+      income(1500000_00, 301800_00, true), // on 1 350 000
+      income(300000_00, 6900_00, true), // on 270 000
+      income(0, 0, true),
+    ]),
+    ...yearly('computeRentalIRG', 'tax', 'CIDTA 104 II-2', [
+      rent(1000000_00, 'habitation', 70000_00),
+      rent(1000000_00, 'commercial', 150000_00),
+      rent(1000000_00, 'non-bati', 150000_00),
+      rent(1000000_00, 'agricultural', 100000_00),
+      rent(1799999_99, 'commercial', 270000_00),
+      rent(1800000_00, 'commercial', 270000_00),
+      rent(1800000_01, 'commercial', 126000_00),
+      rent(1800000_00, 'agricultural', 180000_00),
+      rent(1800000_01, 'agricultural', 126000_00),
+      rent(0, 'habitation', 0),
+      rent(-1, 'habitation', INVALID_INPUT),
+    ]),
+    ...yearly('computeDividendTax', 'tax', 'CIDTA 104 II-4 a; LF 2026 art. 11', [
+      [{ amount: 100000_00 }, 10000_00, [2026]],
+      [{ amount: 100000_00 }, 15000_00, [2025], 'CIDTA 104 II-4 a, before LF 2026'],
+      [{ amount: 0 }, 0],
+      [{ amount: 5 }, 1], // 0.5 centime, or 0.75
+      [{ amount: -1 }, INVALID_INPUT],
+    ]),
+    // 126: "arrondi à la dizaine de dinars la plus voisine", a half up, and "le minimum de perception est fixé à 10 DA".
+    ...yearly('computeInterestTax', 'tax', 'CIDTA 104 II-4 b, 126', [
+      [{ amount: 100000_00, kind: 'claim' }, 10000_00],
+      [{ amount: 1234_00, kind: 'claim' }, 120_00], // 123.40
+      [{ amount: 1249_99, kind: 'claim' }, 120_00], // 124.999
+      [{ amount: 1250_00, kind: 'claim' }, 130_00], // 125
+      [{ amount: 149_99, kind: 'claim' }, 10_00], // 14.999, and 15 when it goes to the centime first
+      [{ amount: 150_00, kind: 'claim' }, 20_00],
+      [{ amount: 49_99, kind: 'claim' }, 10_00], // 4.999
+      [{ amount: 1, kind: 'claim' }, 10_00],
+      [{ amount: 0, kind: 'claim' }, 0],
+      [{ amount: 9007199254740991, kind: 'claim' }, 900719925474000], // 9 007 199 254 740.991 dinars
+      [{ amount: 100000_00, kind: 'anonymous-securities' }, 50000_00],
+      [{ amount: 29_99, kind: 'anonymous-securities' }, 10_00], // 14.995
+      [{ amount: 30_00, kind: 'anonymous-securities' }, 20_00],
+      [{ amount: 100000_00, kind: 'savings' }, 5500_00], // 500 + 5 000
+      [{ amount: 49499_99, kind: 'savings' }, 490_00], // 494.9999
+      [{ amount: 49500_00, kind: 'savings' }, 500_00],
+      [{ amount: 50000_00, kind: 'savings' }, 500_00],
+      [{ amount: 50049_99, kind: 'savings' }, 500_00], // 504.999
+      [{ amount: 50050_00, kind: 'savings' }, 510_00],
+      [{ amount: 0, kind: 'savings' }, 0],
+      [{ amount: -1, kind: 'claim' }, INVALID_INPUT],
+    ]),
+    ...yearly('computeRealEstateGainTax', 'tax', 'CIDTA 104 II-5', [
+      [{ gain: 1000000_00, mainHome: false }, 150000_00],
+      [{ gain: 1000000_00, mainHome: true }, 75000_00],
+      [{ gain: 0, mainHome: true }, 0],
+      [{ gain: 10, mainHome: false }, 2], // 1.5 centime
+      [{ gain: -1, mainHome: false }, INVALID_INPUT],
+    ]),
+    ...yearly('computeSecuritiesGainTax', 'tax', 'CIDTA 104 II-5', [
+      [{ gain: 1000000_00, reinvested: false }, 150000_00],
+      [{ gain: 1000000_00, reinvested: true }, 50000_00],
+      [{ gain: 0, reinvested: true }, 0],
+      [{ gain: -1, reinvested: false }, INVALID_INPUT],
+    ]),
   ],
 };
 

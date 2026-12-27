@@ -10,7 +10,13 @@ use jibaya::salary::{
     arrears_months, building_shares, cnas, cnas_rates, irg_scale, irg_scale_by_id, minimum_wage,
     monthly_irg, non_monthly_irg, occasional_irg, southern_reduction, training_taxes,
 };
-use jibaya::{Day, JibayaError};
+use jibaya::{
+    Cash, Day, IbsActivity, IbsWithholding, IfuActivity, InterestKind, JibayaError, RentalUse,
+    annual_irg, casnos, dividend_irg, ibs, ibs_due, ibs_instalments, ibs_withholding, ifu, ifu_due,
+    insufficiency_penalty, interest_irg, late_payment_penalty, late_return_and_payment_penalty,
+    may_deduct_vat, prorata, rates, real_estate_gain_irg, rental_irg, securities_gain_irg,
+    stamp_duty, vat,
+};
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde_json::{Value, json};
 
@@ -46,6 +52,29 @@ fn contributions() {
     }
 }
 
+#[test]
+fn vat_and_stamp() {
+    run("vat");
+    run("stamp");
+}
+
+#[test]
+fn business_taxes() {
+    for file in ["ibs", "ifu", "casnos"] {
+        run(file);
+    }
+}
+
+#[test]
+fn penalties() {
+    run("penalties");
+}
+
+#[test]
+fn irg_outside_salaries() {
+    run("irg");
+}
+
 fn run(file: &str) {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("vectors/{file}.json"));
     let vectors: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
@@ -74,6 +103,9 @@ fn answer(function: &str, args: &Value) -> Result<Value, JibayaError> {
         reduction: decimal("reduction"),
     };
     let tax = |tax: Dinar| json!({ "tax": tax.centimes() });
+    let year = || args["year"].as_i64().unwrap().try_into().unwrap();
+    let word = |name: &str| args[name].as_str().unwrap();
+    let flag = |name: &str| args[name].as_bool().unwrap();
 
     Ok(match function {
         "monthlyIrg" => {
@@ -177,7 +209,213 @@ fn answer(function: &str, args: &Value) -> Result<Value, JibayaError> {
             });
             row(fields, &found.validity, &found.law)
         }
+        "getRates" => figures(word("of"), year())?,
+        "computeVAT" => tax(vat(amount("base"), decimal("rate"))?),
+        "vatDeductibleProrata" => {
+            json!({ "deductible": prorata(amount("vat"), decimal("percent"))?.centimes() })
+        }
+        "isVATDeductible" => {
+            let cash = match word("cash") {
+                "no" => Cash::No,
+                "yes" => Cash::Yes,
+                "banked" => Cash::Banked,
+                cash => panic!("unknown payment {cash}"),
+            };
+            json!({ "deductible": may_deduct_vat(amount("inclTax"), cash, year())? })
+        }
+        "computeStampDuty" => json!({ "duty": stamp_duty(amount("cash"), year())?.centimes() }),
+        "computeIBS" => tax(ibs(amount("profit"), ibs_activity(args), year())?),
+        "corporateTaxDue" => {
+            let due = match word("regime") {
+                "IBS" => ibs_due(amount("base"), ibs_activity(args), year())?,
+                "IFU" => ifu_due(amount("base"), ifu_activity(word("activity")), year())?,
+                regime => panic!("unknown regime {regime}"),
+            };
+            json!({ "due": due.centimes() })
+        }
+        "computeIBSWithholding" => {
+            let kind = match word("kind") {
+                "interest" => IbsWithholding::Interest,
+                "anonymous-securities" => IbsWithholding::AnonymousSecurities,
+                "management" => IbsWithholding::Management,
+                "foreign-services" => IbsWithholding::ForeignServices,
+                kind => panic!("unknown income {kind}"),
+            };
+            tax(ibs_withholding(amount("amount"), kind, year())?)
+        }
+        "ibsInstallments" => {
+            let due: Vec<Value> = ibs_instalments(amount("reference"), year())?
+                .iter()
+                .map(|due| json!([due.month, due.day, due.amount.centimes()]))
+                .collect();
+            json!({ "instalments": due })
+        }
+        "computeIFU" => tax(ifu(
+            amount("turnover"),
+            ifu_activity(word("activity")),
+            year(),
+        )?),
+        "computeLatePaymentPenalty" => {
+            let penalty = if flag("lateReturn") {
+                assert_eq!(whole("months"), 0, "15 % ends with the month");
+                late_return_and_payment_penalty(amount("tax"), year())?
+            } else {
+                let months = whole("months").try_into().unwrap();
+                late_payment_penalty(amount("tax"), months, year())?
+            };
+            json!({ "penalty": penalty.centimes() })
+        }
+        "computeInsufficiencyPenalty" => {
+            json!({ "penalty": insufficiency_penalty(amount("evaded"), year())?.centimes() })
+        }
+        "casnos" => {
+            json!({ "contribution": casnos(amount("annualIncome"), year())?.centimes() })
+        }
+        "computeIRG" => tax(annual_irg(amount("taxable"), flag("jointFiling"), year())?),
+        "computeRentalIRG" => {
+            let usage = match word("use") {
+                "habitation" => RentalUse::Home,
+                "commercial" => RentalUse::Business,
+                "non-bati" => RentalUse::Land,
+                "agricultural" => RentalUse::Farm,
+                usage => panic!("unknown use {usage}"),
+            };
+            tax(rental_irg(amount("grossRent"), usage, year())?)
+        }
+        "computeDividendTax" => tax(dividend_irg(amount("amount"), year())?),
+        "computeInterestTax" => {
+            let kind = match word("kind") {
+                "claim" => InterestKind::Claim,
+                "anonymous-securities" => InterestKind::AnonymousSecurities,
+                "savings" => InterestKind::Savings,
+                kind => panic!("unknown interest {kind}"),
+            };
+            tax(interest_irg(amount("amount"), kind, year())?)
+        }
+        "computeRealEstateGainTax" => tax(real_estate_gain_irg(
+            amount("gain"),
+            flag("mainHome"),
+            year(),
+        )?),
+        "computeSecuritiesGainTax" => tax(securities_gain_irg(
+            amount("gain"),
+            flag("reinvested"),
+            year(),
+        )?),
         _ => panic!("unknown function {function}"),
+    })
+}
+
+fn ibs_activity(args: &Value) -> IbsActivity {
+    let reinvested = args.get("reinvested").and_then(Value::as_i64);
+    match args["activity"].as_str().unwrap() {
+        "production" => IbsActivity::Production {
+            reinvested: Dinar::from_centimes(reinvested.unwrap_or(0)).unwrap(),
+        },
+        _ if reinvested.is_some() => panic!("only a production reinvests: {args}"),
+        "construction" => IbsActivity::Construction,
+        "tourism" => IbsActivity::Tourism,
+        "other" => IbsActivity::Other,
+        activity => panic!("unknown activity {activity}"),
+    }
+}
+
+fn ifu_activity(name: &str) -> IfuActivity {
+    match name {
+        "goods" => IfuActivity::Goods,
+        "services" => IfuActivity::Services,
+        "auto-entrepreneur" => IfuActivity::AutoEntrepreneur,
+        activity => panic!("unknown activity {activity}"),
+    }
+}
+
+/// The figures of a year for one subject.
+fn figures(of: &str, year: i16) -> Result<Value, JibayaError> {
+    let found = rates(year)?;
+    assert_eq!(found.year, year);
+    Ok(match of {
+        "vat" => json!({
+            "normal": text(found.vat.normal),
+            "reduced": text(found.vat.reduced),
+            "cashLimit": found.vat.cash_limit.centimes(),
+        }),
+        "stamp" => {
+            let bands: Vec<Value> = found
+                .stamp
+                .bands
+                .iter()
+                .map(|band| json!([band.above.centimes(), band.per_hundred.centimes()]))
+                .collect();
+            json!({ "bands": bands, "least": found.stamp.least.centimes() })
+        }
+        "ibs" => json!({
+            "production": text(found.ibs.production),
+            "construction": text(found.ibs.construction),
+            "tourism": text(found.ibs.tourism),
+            "other": text(found.ibs.other),
+            "reinvested": text(found.ibs.reinvested),
+            "least": found.ibs.least.centimes(),
+            "interest": text(found.ibs.interest),
+            "anonymousSecurities": text(found.ibs.anonymous_securities),
+            "management": text(found.ibs.management),
+            "foreignServices": text(found.ibs.foreign_services),
+            "instalment": text(found.ibs.instalment),
+            "instalmentsDue": found.ibs.instalments_due,
+        }),
+        "ifu" => json!({
+            "goods": text(found.ifu.goods),
+            "services": text(found.ifu.services),
+            "autoEntrepreneur": text(found.ifu.auto_entrepreneur),
+            "least": found.ifu.least.centimes(),
+            "leastAutoEntrepreneur": found.ifu.least_auto_entrepreneur.centimes(),
+        }),
+        "penalties" => {
+            let insufficiency: Vec<Value> = found
+                .penalties
+                .insufficiency
+                .iter()
+                .map(|band| json!([band.above.centimes(), text(band.percent)]))
+                .collect();
+            json!({
+                "latePayment": text(found.penalties.late_payment),
+                "lateMonth": text(found.penalties.late_month),
+                "lateMost": text(found.penalties.late_most),
+                "lateReturnAndPayment": text(found.penalties.late_return_and_payment),
+                "insufficiency": insufficiency,
+            })
+        }
+        "casnos" => json!({
+            "percent": text(found.casnos.percent),
+            "leastBase": found.casnos.least_base.centimes(),
+            "mostBase": found.casnos.most_base.centimes(),
+        }),
+        "irg" => {
+            let brackets = found.irg.brackets.iter();
+            let brackets: Vec<Value> = brackets
+                .map(|bracket| json!([bracket.above.centimes(), text(bracket.percent)]))
+                .collect();
+            json!({
+                "brackets": brackets,
+                "jointFiling": text(found.irg.joint_filing),
+                "rentLimit": found.irg.rent_limit.centimes(),
+                "rentHome": text(found.irg.rent_home),
+                "rentBusiness": text(found.irg.rent_business),
+                "rentLand": text(found.irg.rent_land),
+                "rentFarm": text(found.irg.rent_farm),
+                "rentOverLimit": text(found.irg.rent_over_limit),
+                "dividend": text(found.irg.dividend),
+                "interest": text(found.irg.interest),
+                "anonymousSecurities": text(found.irg.anonymous_securities),
+                "savingsLimit": found.irg.savings_limit.centimes(),
+                "savingsLow": text(found.irg.savings_low),
+                "savingsHigh": text(found.irg.savings_high),
+                "realEstateGain": text(found.irg.real_estate_gain),
+                "mainHomeReduction": text(found.irg.main_home_reduction),
+                "securitiesGain": text(found.irg.securities_gain),
+                "securitiesGainReinvested": text(found.irg.securities_gain_reinvested),
+            })
+        }
+        _ => panic!("unknown subject {of}"),
     })
 }
 
@@ -214,6 +452,7 @@ fn scale(found: &IrgScale) -> Value {
             Abatements::ByFamily { single, married } => {
                 json!({ "single": abatement(single), "married": abatement(married) })
             }
+            abatements => panic!("unknown abatements {abatements:?}"),
         },
         "reliefs": found.reliefs.iter().map(relief).collect::<Vec<_>>(),
     });
@@ -228,6 +467,7 @@ fn relief(relief: &Relief) -> Value {
             IrgStatus::Ordinary => "ordinary",
             IrgStatus::DisabledWorker => "disabled-worker",
             IrgStatus::GeneralSchemeRetiree => "general-scheme-retiree",
+            status => panic!("unknown status {status:?}"),
         })
         .collect();
     let (name, rule) = match &relief.rule {
@@ -240,6 +480,7 @@ fn relief(relief: &Relief) -> Value {
             "linear",
             json!({ "times": [times.0, times.1], "less": [less.0, less.1] }),
         ),
+        rule => panic!("unknown rule {rule:?}"),
     };
     json!({
         "statuses": statuses,
@@ -296,6 +537,7 @@ fn branch(branch: Branch) -> &'static str {
         Branch::Pension => "pension",
         Branch::Unemployment => "unemployment",
         Branch::EarlyRetirement => "early-retirement",
+        branch => panic!("unknown branch {branch:?}"),
     }
 }
 
@@ -307,6 +549,7 @@ fn sector(sector: &ExcludedSector) -> &'static str {
     match sector {
         ExcludedSector::Hydrocarbons => "hydrocarbons",
         ExcludedSector::Mines => "mines",
+        sector => panic!("unknown sector {sector:?}"),
     }
 }
 

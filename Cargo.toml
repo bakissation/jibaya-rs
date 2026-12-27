@@ -5,15 +5,15 @@ edition = "2024"
 rust-version = "1.85"
 authors = ["Abdelbaki Berkati"]
 license = "MIT"
-description = "What Algerian law fixes about a salary, by date: income tax (IRG) scales and reliefs, arrears, social contributions, training taxes, minimum wage"
+description = "Algerian taxes: VAT, stamp duty, IBS, IFU, penalties and CASNOS by year; income tax (IRG), social contributions and minimum wage of a salary by date"
 repository = "https://github.com/bakissation/jibaya-rs"
 readme = "README.md"
-keywords = ["algeria", "tax", "irg", "payroll", "salary"]
+keywords = ["algeria", "tax", "irg", "vat", "payroll"]
 categories = ["finance"]
 include = ["/src", "/tests", "/vectors/*.json", "!/vectors/package*.json", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 [dependencies]
-dinar = "=0.1.0"
+dinar = "0.2"
 rust_decimal = { version = "1.43", default-features = false, features = ["std"] }
 
 [dev-dependencies]
