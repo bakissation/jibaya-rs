@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"fn":"leaveRules","args":{"on":"1996-12-31"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"},
+    {"fn":"leaveRules","args":{"on":"1997-01-01"},"expect":{"month":"2.5","year":"30","workingDaysOfAMonth":24,"weeksOfAMonth":4,"hoursOfAMonth":180,"firstMonthOver":15,"longSickness":"30","familyEventDays":3,"from":"1997-01-01","to":"2026-12-31","law":{"text":"Loi 90-11","article":"41, 43, 44, 47, 54","writtenBy":"Loi 90-11"}},"law":"Loi 90-11 art. 41, 43, 44, 47, 54"},
+    {"fn":"leaveRules","args":{"on":"2026-12-31"},"expect":{"month":"2.5","year":"30","workingDaysOfAMonth":24,"weeksOfAMonth":4,"hoursOfAMonth":180,"firstMonthOver":15,"longSickness":"30","familyEventDays":3,"from":"1997-01-01","to":"2026-12-31","law":{"text":"Loi 90-11","article":"41, 43, 44, 47, 54","writtenBy":"Loi 90-11"}},"law":"Loi 90-11 art. 41, 43, 44, 47, 54"},
+    {"fn":"leaveRules","args":{"on":"2027-01-01"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"}
+  ]
+}
