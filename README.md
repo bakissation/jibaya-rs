@@ -123,9 +123,11 @@ Readings to know:
 - The exemption under 20,000 DA for disabled workers and retirees is given from 1 January 2008. Its text, LFC 2008 art. 3, gives no day of effect and came out in July 2008.
 - The part of a pay that may be seized is one rate on the whole net, by its class: article 776 of the code of civil
   procedure says "pour tout salaire net". At six times the minimum wage a centime more takes the limit from 40 % to 50 %.
-- The judge may order more than `seizable` gives. The crate gives the limit of the law, not what to do then.
+- `seizable` gives the limit of the law. What to do with an order that goes above it is not in the articles read.
 - Loi 25-08 gives no day of effect for the maternity leave of 150 days: it is given from the day of its publication,
-  22 July 2025.
+  22 July 2025, and not from one clear day later.
+- Sick pay, its certificate and annual leave are given from 1997: their laws are of 1983, 1984 and 1990, and were read as
+  they stand since the changes of 1996 and January 1997.
 - The code of work does not say how long a "long sickness" is (article 47). `leave_rules` gives the most that it earns.
 - A period of arrears under 15 days counts as null (article 128-3 c of the tax code), but `arrears_months` counts one month at least, because `arrears_irg` divides by them.
 
