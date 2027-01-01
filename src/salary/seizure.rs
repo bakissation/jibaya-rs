@@ -5,11 +5,11 @@ use super::law::{Validity, decimal};
 use super::minimum_wage;
 use crate::{Day, JibayaError};
 
-/// The rate on the whole of a net pay that is at most so many minimum wages (CPCMA 776).
+/// The rate on the whole of a net pay that is at most so many minimum wages (CPCA 776).
 const CLASSES: [(i64, u32); 6] = [(1, 10), (2, 15), (3, 20), (4, 25), (5, 30), (6, 40)];
 /// The rate over the last class.
 const ABOVE: u32 = 50;
-/// CPCMA 777.
+/// CPCA 777.
 const MAINTENANCE: u32 = 50;
 
 /// What a salary is seized for.
@@ -18,7 +18,7 @@ const MAINTENANCE: u32 = 50;
 pub enum Debt {
     /// Any debt but the next one.
     Ordinary,
-    /// A maintenance payment. It is served before the others (CPCMA 779).
+    /// A maintenance payment. It is served before the others (CPCA 779).
     Maintenance,
 }
 
@@ -33,7 +33,7 @@ pub struct Seizable {
     pub limit: Dinar,
 }
 
-/// The part of a net pay that may be seized (CPCMA 776 and 777). The rate goes by the class of the pay and holds for the
+/// The part of a net pay that may be seized (CPCA 776 and 777). The rate goes by the class of the pay and holds for the
 /// whole of it: a centime over a limit changes it. Family allowances are not part of that net and are not seized.
 ///
 /// # Errors
