@@ -136,6 +136,11 @@ Readings to know:
 Property tax (taxe foncière), registration duties, depreciation, indirect duties, and the helpers that put several taxes
 together: payslip, gross from net, invoice, VAT return, yearly total of a self-employed person.
 
+## Only here
+
+The part of a pay that may be seized, sick pay, maternity leave and annual leave. The npm package does not have them yet, so
+that `vectors/check.mjs` does not run `seizable.json`, `sick-pay.json` and `leave-rules.json`. The tests of the crate do.
+
 ## Who maintains it
 
 Built and maintained by **Abdelbaki Berkati**: [berkati.xyz](https://berkati.xyz), [@bakissation](https://github.com/bakissation).
