@@ -5,10 +5,11 @@ use std::path::Path;
 
 use dinar::Dinar;
 use jibaya::salary::{
-    Abatement, Abatements, Branch, ExcludedSector, HalfYear, IrgCase, IrgScale, IrgStatus, LawRef,
-    MonthlyIrg, OccasionalWork, Relief, ReliefRule, ScaleId, SouthernWilaya, Validity, arrears_irg,
-    arrears_months, building_shares, cnas, cnas_rates, irg_scale, irg_scale_by_id, minimum_wage,
-    monthly_irg, non_monthly_irg, occasional_irg, southern_reduction, training_taxes,
+    Abatement, Abatements, Branch, Debt, ExcludedSector, HalfYear, IrgCase, IrgScale, IrgStatus,
+    LawRef, MonthlyIrg, OccasionalWork, Relief, ReliefRule, ScaleId, Sickness, SouthernWilaya,
+    Validity, arrears_irg, arrears_months, building_shares, cnas, cnas_rates, irg_scale,
+    irg_scale_by_id, leave_rules, maternity_leave, minimum_wage, monthly_irg, non_monthly_irg,
+    occasional_irg, seizable, sick_benefit, sick_note_days, southern_reduction, training_taxes,
 };
 use jibaya::{
     Cash, Day, IbsActivity, IbsWithholding, IfuActivity, InterestKind, JibayaError, RentalUse,
@@ -48,6 +49,13 @@ fn arrears() {
 #[test]
 fn contributions() {
     for file in ["cnas", "building", "training-taxes", "minimum-wage"] {
+        run(file);
+    }
+}
+
+#[test]
+fn leave_sickness_and_seizures() {
+    for file in ["leave-rules", "sick-pay", "seizable"] {
         run(file);
     }
 }
@@ -206,6 +214,44 @@ fn answer(function: &str, args: &Value) -> Result<Value, JibayaError> {
                 "month": found.month.centimes(),
                 "hour": found.hour.centimes(),
                 "monthHours": text(found.month_hours),
+            });
+            row(fields, &found.validity, &found.law)
+        }
+        "seizable" => {
+            let debt = match word("debt") {
+                "ordinary" => Debt::Ordinary,
+                "maintenance" => Debt::Maintenance,
+                debt => panic!("unknown debt {debt}"),
+            };
+            let found = seizable(amount("net"), debt, on("on"))?;
+            json!({ "percent": text(found.percent), "limit": found.limit.centimes() })
+        }
+        "sickBenefit" => {
+            let sickness = match word("sickness") {
+                "ordinary" => Sickness::Ordinary,
+                "long-or-in-hospital" => Sickness::LongOrInHospital,
+                sickness => panic!("unknown sickness {sickness}"),
+            };
+            let days = whole("days").try_into().unwrap();
+            let benefit = sick_benefit(amount("netMonth"), days, sickness, on("on"))?;
+            json!({ "benefit": benefit.centimes() })
+        }
+        "sickNoteDays" => json!({ "days": sick_note_days(on("on"))? }),
+        "maternityLeave" => {
+            let found = maternity_leave(on("on"))?;
+            row(json!({ "days": found.days }), &found.validity, &found.law)
+        }
+        "leaveRules" => {
+            let found = leave_rules(on("on"))?;
+            let fields = json!({
+                "month": text(found.month),
+                "year": text(found.year),
+                "workingDaysOfAMonth": found.working_days_of_a_month,
+                "weeksOfAMonth": found.weeks_of_a_month,
+                "hoursOfAMonth": found.hours_of_a_month,
+                "firstMonthOver": found.first_month_over,
+                "longSickness": text(found.long_sickness),
+                "familyEventDays": found.family_event_days,
             });
             row(fields, &found.validity, &found.law)
         }

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":0,"sickness":"ordinary","on":"2026-12-31"},"expect":{"benefit":0},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":1,"sickness":"ordinary","on":"2026-12-31"},"expect":{"benefit":62656},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":15,"sickness":"ordinary","on":"2026-12-31"},"expect":{"benefit":939838},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":16,"sickness":"ordinary","on":"2026-12-31"},"expect":{"benefit":1065149},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":20,"sickness":"ordinary","on":"2026-12-31"},"expect":{"benefit":1566396},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":0,"sickness":"long-or-in-hospital","on":"2026-12-31"},"expect":{"benefit":0},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":1,"sickness":"long-or-in-hospital","on":"2026-12-31"},"expect":{"benefit":125312},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":15,"sickness":"long-or-in-hospital","on":"2026-12-31"},"expect":{"benefit":1879675},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":20,"sickness":"long-or-in-hospital","on":"2026-12-31"},"expect":{"benefit":2506233},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":0,"days":20,"sickness":"ordinary","on":"2026-12-31"},"expect":{"benefit":0},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":-1,"days":1,"sickness":"ordinary","on":"2026-12-31"},"expect":{"error":"INVALID_INPUT"},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":1,"sickness":"ordinary","on":"1997-01-01"},"expect":{"benefit":62656},"law":"Loi 83-11 art. 14, 15"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":1,"sickness":"ordinary","on":"1996-12-31"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"},
+    {"fn":"sickBenefit","args":{"netMonth":3759350,"days":1,"sickness":"ordinary","on":"2027-01-01"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"},
+    {"fn":"maternityLeave","args":{"on":"1996-12-31"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"},
+    {"fn":"maternityLeave","args":{"on":"1997-01-01"},"expect":{"days":98,"from":"1997-01-01","to":"2025-07-21","law":{"text":"Loi 83-11","article":"29","writtenBy":"Loi 83-11 art. 29"}},"law":"Loi 83-11 art. 29"},
+    {"fn":"maternityLeave","args":{"on":"2025-07-21"},"expect":{"days":98,"from":"1997-01-01","to":"2025-07-21","law":{"text":"Loi 83-11","article":"29","writtenBy":"Loi 83-11 art. 29"}},"law":"Loi 83-11 art. 29"},
+    {"fn":"maternityLeave","args":{"on":"2025-07-22"},"expect":{"days":150,"from":"2025-07-22","to":"2026-12-31","law":{"text":"Loi 83-11","article":"29","writtenBy":"Loi 25-08"}},"law":"Loi 25-08"},
+    {"fn":"maternityLeave","args":{"on":"2026-12-31"},"expect":{"days":150,"from":"2025-07-22","to":"2026-12-31","law":{"text":"Loi 83-11","article":"29","writtenBy":"Loi 25-08"}},"law":"Loi 25-08"},
+    {"fn":"maternityLeave","args":{"on":"2027-01-01"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"},
+    {"fn":"sickNoteDays","args":{"on":"1996-12-31"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"},
+    {"fn":"sickNoteDays","args":{"on":"1997-01-01"},"expect":{"days":2},"law":"Arrêté du 13/02/1984 art. 1"},
+    {"fn":"sickNoteDays","args":{"on":"2026-12-31"},"expect":{"days":2},"law":"Arrêté du 13/02/1984 art. 1"},
+    {"fn":"sickNoteDays","args":{"on":"2027-01-01"},"expect":{"error":"UNKNOWN_DAY"},"law":"no text read"}
+  ]
+}

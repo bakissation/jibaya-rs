@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The part of a salary that may be seized, sick pay and the days to send its certificate, maternity leave, and what the
+  law fixes about annual leave: `seizable`, `sick_benefit`, `sick_note_days`, `maternity_leave`, `leave_rules`.
+
 ## 0.1.0
 
 - The taxes of a year, 2025 and 2026: `rates`, VAT and its prorata, deduction of cash purchases, stamp duty on cash, IBS

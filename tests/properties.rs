@@ -3,7 +3,7 @@
 use dinar::Dinar;
 use jibaya::salary::{
     ArrearsIrg, IrgCase, IrgStatus, ScaleId, Validity, arrears_irg, cnas_rates, irg_scale,
-    irg_scale_by_id, minimum_wage, monthly_irg, southern_reduction,
+    irg_scale_by_id, leave_rules, maternity_leave, minimum_wage, monthly_irg, southern_reduction,
 };
 use jibaya::{Day, JibayaError, annual_irg, ibs_instalments, prorata, rates, stamp_duty, vat};
 use proptest::prelude::*;
@@ -61,7 +61,21 @@ fn tax_never_falls() {
 fn validity_has_no_hole() {
     let day = |year, month, day| Day::new(year, month, day).unwrap();
     // The first day of each table, its last one, and how many rows lie between them.
-    let tables: [(&str, RowOn, Day, Day, usize); 4] = [
+    let tables: [(&str, RowOn, Day, Day, usize); 6] = [
+        (
+            "leave",
+            |on| leave_rules(on).map(|row| &row.validity),
+            day(1997, 1, 1),
+            day(2026, 12, 31),
+            1,
+        ),
+        (
+            "maternity",
+            |on| maternity_leave(on).map(|row| &row.validity),
+            day(1997, 1, 1),
+            day(2026, 12, 31),
+            2,
+        ),
         (
             "scales",
             |on| irg_scale(on).map(|row| &row.validity),

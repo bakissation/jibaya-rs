@@ -12,8 +12,11 @@ mod arrears;
 mod contributions;
 pub(crate) mod irg;
 pub(crate) mod law;
+mod leave;
 mod minimum_wage;
 mod scales;
+mod seizure;
+mod sickness;
 mod training;
 
 pub use arrears::{ArrearsIrg, arrears_irg, arrears_months};
@@ -22,9 +25,12 @@ pub use contributions::{
 };
 pub use irg::{IrgCase, MonthlyIrg, OccasionalWork, monthly_irg, non_monthly_irg, occasional_irg};
 pub use law::{LawRef, Validity};
+pub use leave::{LeaveRules, leave_rules};
 pub use minimum_wage::{MinimumWage, minimum_wage};
 pub use scales::{
     Abatement, Abatements, Bracket, ExcludedSector, IrgScale, IrgStatus, Relief, ReliefRule,
     ScaleId, SouthernReduction, SouthernWilaya, irg_scale, irg_scale_by_id, southern_reduction,
 };
+pub use seizure::{Debt, Seizable, seizable};
+pub use sickness::{MaternityLeave, Sickness, maternity_leave, sick_benefit, sick_note_days};
 pub use training::{HalfYear, TrainingTaxes, training_taxes};

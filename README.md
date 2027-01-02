@@ -106,6 +106,9 @@ What is about a salary is in `jibaya::salary`:
 | Building trades | `building_shares` | March 1997 to 2026 |
 | Training taxes | `training_taxes` | 2026 |
 | Minimum wage | `minimum_wage` | 2012 to 2026 |
+| Part of a pay that may be seized | `seizable` | 2012 to 2026 |
+| Sick pay, its certificate, maternity leave | `sick_benefit`, `sick_note_days`, `maternity_leave` | 1997 to 2026 |
+| Annual leave | `leave_rules` | 1997 to 2026 |
 
 Readings to know:
 
@@ -118,12 +121,25 @@ Readings to know:
 - A prorata that is a whole percentage stays as it is. Only the others go up to the unit. It is taken to 12 decimals first, as the npm package does, against the noise of a division.
 - The base of the CASNOS follows the reference wage of 18,000 DA a month, not the minimum wage in force, for what is due on 1 January 2025 and 2026. Décret exécutif 26-257 (JO 53 of 23 July 2026) takes the minimum wage for what is due after it, which `casnos` does not give.
 - The exemption under 20,000 DA for disabled workers and retirees is given from 1 January 2008. Its text, LFC 2008 art. 3, gives no day of effect and came out in July 2008.
+- The part of a pay that may be seized is one rate on the whole net, by its class: article 776 of the code of civil
+  procedure says "pour tout salaire net". At six times the minimum wage a centime more takes the limit from 40 % to 50 %.
+- `seizable` gives the limit of the law. What to do with an order that goes above it is not in the articles read.
+- Loi 25-08 gives no day of effect for the maternity leave of 150 days: it is given from the day of its publication,
+  22 July 2025, and not from one clear day later.
+- Sick pay, its certificate and annual leave are given from 1997: their laws are of 1983, 1984 and 1990, and were read as
+  they stand since the changes of 1996 and January 1997.
+- The code of work does not say how long a "long sickness" is (article 47). `leave_rules` gives the most that it earns.
 - A period of arrears under 15 days counts as null (article 128-3 c of the tax code), but `arrears_months` counts one month at least, because `arrears_irg` divides by them.
 
 ## Only in the npm package
 
 Property tax (taxe foncière), registration duties, depreciation, indirect duties, and the helpers that put several taxes
 together: payslip, gross from net, invoice, VAT return, yearly total of a self-employed person.
+
+## Only here
+
+The part of a pay that may be seized, sick pay, maternity leave and annual leave. The npm package does not have them yet, so
+that `vectors/check.mjs` does not run `seizable.json`, `sick-pay.json` and `leave-rules.json`. The tests of the crate do.
 
 ## Who maintains it
 
